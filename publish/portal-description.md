@@ -45,3 +45,5 @@ The new marker appearance and map interaction still need client checks. Live mul
 **How big a network can it check?** The limits are 16 matching local stops, 512 rails and 1,000 pathfinder steps. A complete physical search can still prove disconnection if the pathfinder runs out of steps. Otherwise a limit can leave the answer inconclusive. Rapid requests share a short cooldown.
 
 Questions, bug reports or ideas: come and chat on the [Donkeywork Games Discord](https://discord.gg/AabyFdsP5p) (#mod-bugs for bugs).
+
+[Source and issues on GitHub](https://github.com/Crosstowndonkey/factorio-train-path-check)

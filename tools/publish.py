@@ -31,7 +31,7 @@ def curl(url, fields, auth=True):
 
 def details():
     print(curl(f"{API}/edit_details", [("mod", MOD), ("description", f"<{PAGE}"), ("summary", f"<{SUMMARY}"),
-                                       ("tags", "trains")]))
+                                       ("tags", "trains"), ("source_url", "https://github.com/Crosstowndonkey/factorio-train-path-check")]))
 
 
 def main():
