@@ -1,0 +1,9 @@
+{
+  "name": "train-path-check",
+  "title": "Train Path Check",
+  "version": "1.1.0",
+  "author": "Crosstowndonkey",
+  "factorio_version": "2.1",
+  "dependencies": ["base >= 2.1.0"],
+  "description": "Check a selected train's current destination for missing stops, disconnected tracks, or a route the train pathfinder cannot find."
+}

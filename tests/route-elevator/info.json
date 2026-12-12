@@ -1,0 +1,8 @@
+{
+  "name": "route-elevator",
+  "version": "1.0.0",
+  "title": "Space elevator test fixtures",
+  "author": "Crosstowndonkey",
+  "factorio_version": "2.1",
+  "dependencies": ["space-exploration", "se-space-trains", "? se-ltn-glue", "? train-path-check"]
+}

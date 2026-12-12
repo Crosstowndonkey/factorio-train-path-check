@@ -1,0 +1,8 @@
+{
+  "name": "train-path-check",
+  "version": "0.0.1",
+  "title": "Train Path Check migration fixture",
+  "author": "Crosstowndonkey",
+  "factorio_version": "2.1",
+  "dependencies": ["base"]
+}

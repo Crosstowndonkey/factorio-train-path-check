@@ -1,0 +1,20 @@
+---------------------------------------------------------------------------------------------------
+Version: 1.1.0
+  Features:
+    - Mark the destination and nearest open rail end for proven disconnections with a unique target.
+    - Highlight a single full, disabled, unattached or unreachable destination.
+    - Add Show on map and a per-player setting for temporary markers.
+---------------------------------------------------------------------------------------------------
+Version: 1.0.1
+  Changes:
+    - Also works on Factorio 2.0.
+  Bugfixes:
+    - Esc and E now close the snapshot when it is the active window.
+    - Closing another window leaves the snapshot open.
+---------------------------------------------------------------------------------------------------
+Version: 1.0.0
+  Features:
+    - Added an on-demand path check for the selected train's active destination.
+    - Reports missing, unavailable, disconnected and pathfinder-rejected destinations.
+  Changes:
+    - Shows an inconclusive result when a stop matches on another surface and no local stop exists or the available local endpoints are disconnected.
