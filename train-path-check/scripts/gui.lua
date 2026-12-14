@@ -11,6 +11,12 @@ local lights = {
   ["live-route"] = "green", ["wait-signal"] = "green", ["arrive-signal"] = "green", ["wait-station"] = "green",
   missing = "red", unavailable = "red", unattached = "red", disconnected = "red", rejected = "red"
 }
+-- A cause says more than the code it belongs to, so it decides the light where it has one.
+local cause_lights = {deadlock = "red", ["queue-deadlock"] = "red", stopped = "red",
+  circuit = "yellow", ["queue-circuit"] = "yellow"}
+-- Causes that come with their own next step.
+local cause_advised = {deadlock = true, ["queue-deadlock"] = true, stopped = true, circuit = true,
+  ["queue-circuit"] = true, signal = true, side = true, reverse = true}
 local sprites = {green = "utility/status_working", yellow = "utility/status_yellow", red = "utility/status_not_working"}
 -- For these the headline already says all there is to say.
 local headline_only = {["wait-signal"] = true, ["arrive-signal"] = true, ["wait-station"] = true}
@@ -75,16 +81,20 @@ function gui.show(player, result, selection)
 
   local status = body.add{type = "flow", direction = "horizontal"}
   status.style.vertical_align = "center"
-  status.add{type = "sprite", name = "tpc-light", sprite = sprites[lights[result.code] or "yellow"]}
-  label(status, {"train-path-check.head-" .. result.code}, "tpc-headline", "caption_label")
+  local light = cause_lights[result.cause] or lights[result.code] or "yellow"
+  status.add{type = "sprite", name = "tpc-light", sprite = sprites[light]}
+  local head = result.cause and "head-cause-" .. result.cause or "head-" .. result.code
+  label(status, {"train-path-check." .. head}, "tpc-headline", "caption_label")
   if result.surface then
     label(body, {"train-path-check.destination", result.destination or {"train-path-check.unspecified"}, result.surface},
       "tpc-destination")
   end
-  if not headline_only[result.code] then
+  if result.cause or not headline_only[result.code] then
     body.add{type = "line"}
-    label(body, {"train-path-check." .. result.code}, "tpc-reason")
+    local reason = result.cause and "cause-" .. result.cause or result.code
+    label(body, {"train-path-check." .. reason, result.blocker or result.count or ""}, "tpc-reason")
   end
+  if result.foreign_blocker then label(body, {"train-path-check.foreign-blocker"}) end
 
   if result.native_full then label(body, {"train-path-check.native-full"}) end
   if result.other_surface then label(body, {"train-path-check.other-surface"}) end
@@ -103,12 +113,26 @@ function gui.show(player, result, selection)
 
   local marked = markers.show(player, result, selection)
   -- "Unavailable" without stop counts is a temporary rail stop: there is no named stop to free up.
-  if advised[result.code] and not (result.code == "unavailable" and not result.available) then
+  -- No advice about "the marked train" when it belongs to someone else and isn't marked.
+  if cause_advised[result.cause] and not (result.foreign_blocker and not result.marks) then
+    label(body, {"train-path-check.next-cause-" .. result.cause}, "tpc-next", "bold_label")
+  elseif not result.cause and advised[result.code]
+    and not (result.code == "unavailable" and not result.available) then
     local key = "next-" .. result.code
     if result.code == "disconnected" and not (marked and result.nearest) then key = "next-gap" end
     label(body, {"train-path-check." .. key}, "tpc-next", "bold_label")
   end
-  if marked then
+  if marked and result.marks then
+    local signals = result.cause == "signal" or result.cause == "circuit" or result.cause == "queue-circuit"
+    label(body, {"train-path-check." .. (signals and "signal-ring" or "train-ring"), #result.marks})
+    if result.target then label(body, {"train-path-check.stop-ring"}) end
+    local buttons = body.add{type = "flow", direction = "horizontal"}
+    buttons.add{type = "button", name = gui.map_name,
+      caption = {"train-path-check." .. (signals and "map-signal" or "map-train")}}
+    if result.target then
+      buttons.add{type = "button", name = gui.destination_name, caption = {"train-path-check.map"}}
+    end
+  elseif marked then
     if result.nearest then
       local layer = result.nearest.layer == defines.rail_layer.elevated and
         {"train-path-check.elevated"} or {"train-path-check.ground"}
@@ -122,6 +146,10 @@ function gui.show(player, result, selection)
     if result.nearest then
       buttons.add{type = "button", name = gui.destination_name, caption = {"train-path-check.map"}}
     end
+  elseif result.marks then
+    -- Rings are turned off: say where to look.
+    local position = result.marks[1].position
+    label(body, {"train-path-check.mark-position", position.x, position.y}, "tpc-position")
   elseif result.endpoint and result.code ~= "probe-route" then
     -- No rings (turned off, or nothing proven): the position is the only pointer left.
     label(body, {"train-path-check.endpoint", result.endpoint.x, result.endpoint.y})

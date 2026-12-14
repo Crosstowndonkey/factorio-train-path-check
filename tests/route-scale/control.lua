@@ -24,6 +24,42 @@ script.on_init(function()
     + #game.train_manager.get_trains{surface = mainline}
   assert(train_count == 241 and rail_count == 8973)
   print("PASS scale fixture " .. train_count .. " trains and " .. rail_count .. " rails")
+
+  local add, front = fixtures.add, defines.rail_direction.front
+  local function signal(rail, inbound)
+    local ending = rail.get_rail_end(front)
+    local spot = inbound and ending.in_signal_location or ending.out_signal_location
+    add(rail.surface, "rail-signal", spot.position.x, spot.position.y, spot.direction)
+  end
+  local function loco(surface, x, y, destination)
+    local stock = add(surface, "locomotive", x, y)
+    assert(stock.insert{name = "coal", count = 20} == 20)
+    if destination then
+      stock.train.schedule = {current = 1, records = {{station = destination}}}
+      stock.train.manual_mode = false
+    end
+    return stock
+  end
+
+  -- Forty trains queued, one to a block, behind a train left in manual mode, among 240 parked ones.
+  fixtures.prepare(yard, 1950, -48, 1000, nil, 1924, true)
+  local rails = {}
+  for y = -44, 990, 2 do rails[y] = add(yard, "straight-rail", 1936, y) end
+  for block = 0, 41 do signal(rails[-10 + block * 22]) end
+  local goal = add(yard, "train-stop", 1938, -40)
+  goal.backer_name = "Scale queue"
+  storage.queue_head = loco(yard, 1936, -20)
+  for index = 1, 40 do storage.queue_tail = loco(yard, 1936, -20 + index * 22, "Scale queue") end
+
+  -- Six kilometres of track with one signal the wrong way at the far end: the longest search that finds one.
+  local far = game.create_surface("scale-far")
+  fixtures.prepare(far, 24, -12050, 48, nil, nil, true)
+  local long = {}
+  for y = -12040, 34, 2 do long[y] = add(far, "straight-rail", 0, y) end
+  signal(long[-12000], true)
+  local end_stop = add(far, "train-stop", 2, -12020)
+  end_stop.backer_name = "Scale far"
+  storage.far = loco(far, 0, 20, "Scale far")
 end)
 
 if test.arg == "route-scale" then
@@ -45,6 +81,14 @@ if test.arg == "route-scale" then
     end
     log({"", "Scale invocation: ", timer})
     if event.tick == 1800 then
+      for _, case in ipairs{{"queue of 40", storage.queue_tail, "stopped"}, {"6000 rails", storage.far, "signal"}} do
+        local clock = helpers.create_profiler()
+        local answer = remote.call("route-check-test", "check", case[2], case[2].force)
+        clock.stop()
+        assert(answer.cause == case[3], case[1] .. " " .. answer.code .. "/" .. tostring(answer.cause))
+        log({"", "Heavy check, " .. case[1] .. ": ", clock})
+        print("PASS " .. case[1] .. " answered " .. case[3])
+      end
       print("PASS 30 admitted full-route checks at normal cooldown")
       print("COMPLETE route-scale")
       test.finish(true)

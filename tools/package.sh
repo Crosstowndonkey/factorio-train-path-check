@@ -53,7 +53,8 @@ with ZipFile(archive) as package:
     locale.read_string(package.read(folder + "locale/en/train-path-check.cfg").decode())
     assert locale["controls"][info["name"]].strip()
     messages = locale["train-path-check"]
-    sources = ("control.lua", "scripts/diagnose.lua", "scripts/gui.lua", "scripts/markers.lua")
+    sources = ("control.lua", "scripts/diagnose.lua", "scripts/gui.lua", "scripts/markers.lua",
+        "scripts/waiting.lua", "scripts/routefault.lua")
     expected = set()
     for source in sources:
         lua = package.read(folder + source).decode()
@@ -64,7 +65,12 @@ with ZipFile(archive) as package:
         stop-cap rail-cap step-cap probe-invalid topology no-seeds cross-surface
     """.split())
     # The headline and next-step keys are built from the result code.
-    expected -= {"head-", "next-"}
+    expected -= {"head-", "next-", "head-cause-", "next-cause-", "cause-", "doing-"}
+    causes = "deadlock queue-deadlock stopped circuit queue-circuit train reserved signal side reverse".split()
+    expected.update(prefix + cause for prefix in ("head-cause-", "cause-") for cause in causes)
+    expected.update("next-cause-" + cause for cause in causes if cause not in ("train", "reserved"))
+    expected.update("doing-" + doing for doing in
+        "moving manual no-schedule no-path full station no-fuel queued foreign".split())
     expected.update("head-" + code for code in """selection foreign wait-signal arrive-signal wait-station live-route
         manual no-schedule native-other missing unavailable unattached probe-route disconnected rejected unknown
         throttled""".split())

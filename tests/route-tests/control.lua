@@ -8,6 +8,7 @@ end
 local test = require("test-mode")
 local fixtures = require("fixtures")
 local add, prepare, fixture = fixtures.add, fixtures.prepare, fixtures.fixture
+local signal_tests = require("signal-tests")
 local direction = defines.direction
 local rail_direction = defines.rail_direction
 local signal_a = {type = "virtual", name = "signal-A"}
@@ -275,6 +276,7 @@ script.on_init(function()
     storage.cases = make_suite()
   end
   storage.other = storage.cases.other
+  storage.signal_cases = signal_tests.setup()
   -- A separate player index leaves the gameplay fixtures' request clocks untouched.
   if test.arg ~= "route-install" and remote.interfaces["route-check-test"] then
     storage.saved_request_index = 234
@@ -391,6 +393,9 @@ local function gui_tests(tick)
     storage.old_ring = assert(call("map_test", player, storage.cases))
   elseif tick == 1510 then
     check("TTL removes rendering and storage", not storage.old_ring.valid and not call("has_marker", player.index))
+  elseif tick == 1515 or tick == 1580 or tick == 1610 or tick == 1660 then
+    signal_tests.gui(tick, player, storage.signal_cases, call, check)
+  elseif tick == 1670 then
     print("COMPLETE route-gui")
     test.finish(not storage.failed)
   end
@@ -486,7 +491,8 @@ local function run(c)
     function(r) return r.destination == "Dispatch override" and active(c.dispatch).temporary end)
   expect("generated interrupt row", "missing", c.interrupt,
     function(r) return r.destination == "Interrupt override" and active(c.interrupt).created_by_interrupt end)
-  expect("single one-way signal rejects otherwise connected path", "rejected", c.oneway)
+  expect("single one-way signal rejects otherwise connected path", "rejected", c.oneway,
+    function(r) return r.cause == "signal" and r.count == 1 and r.marks[1] == c.oneway_signal end)
   local side = c.oneway.rails[0].get_rail_end(rail_direction.front)
   local spot = side.out_signal_location
   add(c.oneway.stock.surface, "rail-signal", spot.position.x, spot.position.y, spot.direction)
@@ -525,10 +531,12 @@ local function run(c)
   c.twoheaded.train.schedule = {current = 1, records = {{station = "Rear departure"}}}
   expect("native path uses the rear-facing destination", "live-route", c.twoheaded,
     function(r) return r.destination == "Rear departure" and c.twoheaded.train.path_end_stop == c.rear_stop end)
-  expect("front-only train cannot depart from the rear", "rejected", c.spare, nil,
+  expect("front-only train cannot depart from the rear", "rejected", c.spare,
+    function(r) return r.cause == "reverse" end,
     "failure", {station = "Spare rear"})
   expect("missing rail", "disconnected", c.gap)
-  expect("reverse stop is physically connected but rejected", "rejected", c.reverse, function(r) return r.physical end)
+  expect("reverse stop is physically connected but rejected", "rejected", c.reverse,
+    function(r) return r.physical and r.cause == "side" end)
   expect("literal UTF-8 icon temporary name", "disconnected", c.literal, function(r) return r.destination == c.literal.name and active(c.literal).temporary end)
   expect("undirected temporary rail", "disconnected", c.temp, nil, "failure", {rail = c.temp.rails[-20]})
   expect("native temporary rail with wait conditions", "disconnected", c.temp,
@@ -645,11 +653,18 @@ local function tick_suite(c, event)
     log({"", "100 large-network checks: ", graph_timer})
     check("large network stress batch", exhausted == 100)
   elseif event.tick == 340 then
+    if not storage.signals_checked then
+      storage.signals_checked = true
+      signal_tests.run(storage.signal_cases, call, check)
+      check("a reserved block was observed", storage.signal_cases.reserved_done)
+    end
     expect("waiting at a station", "wait-station", c.normal)
-    expect("waiting at a red signal", "wait-signal", c.signal)
+    expect("waiting at a red signal", "wait-signal", c.signal,
+      function(r) return r.cause == "circuit" and r.marks[1].type == "rail-signal" end)
     local blocked = c.chain_wait
     expect("occupied exit behind chain signal remains a valid route", "wait-signal", blocked,
-      function() return blocked.train.has_path and blocked.train.signal == c.chain_signal end)
+      function(r) return blocked.train.has_path and blocked.train.signal == c.chain_signal
+        and r.cause == "stopped" and r.marks[1] == c.occupier end)
     check("observed braking for red signal", c.braking)
   end
 end
@@ -680,7 +695,7 @@ script.on_event(defines.events.on_tick, function(event)
     if event.tick == 1 then
       local _, last, shared = call("state", storage.saved_request_index)
       check("2.0 to 2.1 upgrade loads updated checker",
-        script.active_mods["train-path-check"] == "1.2.0" and last == storage.saved_request_tick
+        script.active_mods["train-path-check"] == "1.3.0" and last == storage.saved_request_tick
         and shared == storage.saved_request_tick)
       check("2.0 to 2.1 upgrade preserves train and destination", active(case).station == "Gap"
         and case.stock.valid and case.train.state == defines.train_state.no_path)
@@ -720,6 +735,7 @@ script.on_event(defines.events.on_tick, function(event)
     print("COMPLETE " .. test.arg)
     test.finish(not storage.failed)
   else
+    signal_tests.tick(storage.signal_cases, call, check)
     if storage.suites then
       for _, c in ipairs(storage.suites) do tick_suite(c, event) end
     else

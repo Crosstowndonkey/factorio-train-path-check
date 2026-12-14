@@ -115,7 +115,7 @@ JSON
   if [[ "$mode" == base ]]; then
     profile=route-gui
     [[ "$FACTORIO_VERSION" != 2.0 ]] || profile=route-gui-model
-    save_test "$dir/gui.log" "$dir/test.zip" 1520 "$profile"
+    save_test "$dir/gui.log" "$dir/test.zip" 1700 "$profile"
     verify "$dir/gui.log" "COMPLETE $profile"
     save_test "$dir/reload-storage.log" "$dir/test.zip" 20 route-reload-storage
     verify "$dir/reload-storage.log" 'COMPLETE route-reload-storage'
@@ -197,4 +197,4 @@ if [[ "$(rg -c 'Scale invocation:' "$dir/invocation.log")" -ne 30 ]]; then
   echo "FAIL expected exactly 30 profiled requests"
   exit 1
 fi
-rg 'Scale invocation:' "$dir/invocation.log"
+rg 'Scale invocation:|Heavy check' "$dir/invocation.log"

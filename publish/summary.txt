@@ -1,1 +1,1 @@
-Check one train for missing stops, disconnected rails and routes Factorio cannot find.
+Why has this train got no path, or why is it stuck at a signal? Broken track, one-way signals, deadlocks and more.

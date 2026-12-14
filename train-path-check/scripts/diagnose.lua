@@ -1,3 +1,5 @@
+local waiting = require("scripts.waiting")
+local routefault = require("scripts.routefault")
 local diagnose = {}
 local states = defines.train_state
 local front, back = defines.rail_direction.front, defines.rail_direction.back
@@ -8,7 +10,7 @@ local turns = {
   defines.rail_connection_direction.right
 }
 local stock_types = {locomotive = true, ["cargo-wagon"] = true, ["fluid-wagon"] = true, ["artillery-wagon"] = true}
-local limits = {stops = 16, rails = 512, steps = 1000}
+local limits = {stops = 16, rails = 512, steps = 10000}
 
 local function identity(rail)
   return rail and rail.valid and rail.unit_number
@@ -172,6 +174,16 @@ local function rail_targets(result, rail, direction, surface)
   return goals, {rail}
 end
 
+local function blame(result, fault)
+  result.code, result.cause = "rejected", fault.cause
+  if fault.signals then
+    result.count, result.marks = #fault.signals, {}
+    for i = 1, math.min(#fault.signals, 8) do result.marks[i] = fault.signals[i] end
+  elseif fault.stop and not result.target then
+    endpoint(result, fault.stop)
+  end
+end
+
 local function failure(train, record, result, surface, force, budget)
   local name, rail = record and record.station, record and record.rail
   local manager = game.train_manager
@@ -209,6 +221,13 @@ local function failure(train, record, result, surface, force, budget)
     else
       result.code, result.nearest = "disconnected", nearest
     end
+    return result
+  end
+
+  -- Only when the pathfinder has said no outright, not when it gave up.
+  local fault = access == false and routefault.find(train, goals)
+  if fault then
+    blame(result, fault)
   elseif physical and access == false then
     result.code = "rejected"
   else
@@ -228,7 +247,8 @@ function diagnose.check(entity, force)
   local schedule = train.get_schedule()
   local current = schedule and schedule.current
   local record = current and current > 0 and schedule.get_record{schedule_index = current}
-  local result = {surface = stock.surface.localised_name or stock.surface.name}
+  local result = {surface = stock.surface.localised_name or stock.surface.name,
+    surface_index = stock.surface.index}
   if record then
     if record.station and not record.rail then result.destination = record.station end
     if record.rail and not record.station then result.destination = {"train-path-check.temporary-rail"} end
@@ -246,6 +266,9 @@ function diagnose.check(entity, force)
     result.native_full = state == states.destination_full
     return failure(train, record, result, stock.surface, stock.force, limits)
   else result.code = "native-other" end
+  if state == states.wait_signal or state == states.arrive_signal then
+    waiting.explain(train, stock.force, result)
+  end
   return result
 end
 

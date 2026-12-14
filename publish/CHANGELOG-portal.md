@@ -1,3 +1,10 @@
+## 1.3.0
+
+- A train at a signal now says why: a deadlock, a stopped train ahead, a circuit-held signal, a reserved track or another train in the way.
+- "No path" with connected track now often says why: one-way signals, a stop on the wrong side of the track, or a train facing the wrong way.
+- The signals or trains concerned are marked, with a button to show them.
+- The train pathfinder may take up to 10,000 steps, so large networks give fewer inconclusive results.
+
 ## 1.2.0
 
 - Redesigned the panel: a status light and headline, what to do next, and a place at the side of the screen.

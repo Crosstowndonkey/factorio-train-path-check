@@ -15,7 +15,7 @@ PAGE = ROOT / "publish/portal-description.md"
 SUMMARY = ROOT / "publish/summary.txt"
 RELEASE = ROOT / "dist/release"
 GALLERY = ["1-disconnected", "2-show-break", "3-full-stop"]
-VERSIONS = ["1.2.0", "1.2.1"]  # Factorio 2.0, then 2.1 (tools/make_release.py)
+VERSIONS = ["1.3.0", "1.3.1"]  # Factorio 2.0, then 2.1 (tools/make_release.py)
 
 
 def curl(url, fields, auth=True):
@@ -65,9 +65,9 @@ def main():
     if "--first" not in sys.argv:
         sys.exit(__doc__)
     url = curl(f"{API}/init_publish", [("mod", MOD)])["upload_url"]
-    print("2.0 build:", curl(url, [("file", f"@{RELEASE}/{MOD}_1.2.0.zip"), ("description", f"<{PAGE}"),
+    print("2.0 build:", curl(url, [("file", f"@{RELEASE}/{MOD}_{VERSIONS[0]}.zip"), ("description", f"<{PAGE}"),
                                    ("category", "utilities"), ("license", "default_mit")], auth=False))
-    release("1.2.1")
+    release(VERSIONS[1])
     details()
     gallery()
 

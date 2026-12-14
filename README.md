@@ -2,7 +2,7 @@
 
 A Factorio mod: [download it from the mod portal](https://mods.factorio.com/mod/train-path-check). **Early release: not fully tested yet.** Questions and bug reports: [Donkeywork Games Discord](https://discord.gg/AabyFdsP5p).
 
-Train Path Check explains what Factorio can tell you about one train's current destination. It checks for missing named stops, full or disabled stops, unattached stops, and disconnected rails. It can also tell you when tracks connect but Factorio's train pathfinder finds no route.
+Train Path Check explains why one train has no path, or why it is standing at a signal. For no path it checks for missing, full, disabled or unattached stops, disconnected rails, one-way signals, a stop on the wrong side of the track and a train facing the wrong way. At a signal it finds deadlocks, stopped trains ahead, circuit-held signals, reserved track and other trains in the way.
 
 ## How to use it
 
@@ -11,7 +11,7 @@ Train Path Check explains what Factorio can tell you about one train's current d
 3. Hover a locomotive or wagon on your force and press your binding.
 4. Read the panel at the left of the screen: a red, yellow or green light, what was found and, where the check supports it, what to do next. Drag it by its title bar. The round arrow checks the same train again (at most once a second). Press the cross, **Esc**, or **E** to close it.
 
-Install the release for your Factorio series. Version 1.2.0 is the Factorio 2.0 build (Base 2.0.36 or later) and 1.2.1 is the same code for Factorio 2.1. Space Age is optional. Checking a train leaves the train and its schedule unchanged.
+Install the release for your Factorio series. Version 1.3.0 is the Factorio 2.0 build (Base 2.0.36 or later) and 1.3.1 is the same code for Factorio 2.1. Space Age is optional. Checking a train leaves the train and its schedule unchanged.
 
 ## Temporary markers
 
@@ -21,15 +21,16 @@ When there is an orange ring, **Show break** requests remote view there and **Sh
 
 Rings are private and last up to 1,200 ticks (20 seconds at normal speed). Close the panel or check again to remove them. The text remains a snapshot after track changes. Disable **Show temporary train path markers** in per-player mod settings for text alone.
 
-The 1.2.0 panel, the rings and both map buttons were checked in a 2.1.25 client. Live multiplayer, graphical 2.0 and a client elevator descent still need testing.
+The 1.2.0 panel, the rings and both map buttons were checked in a 2.1.25 client; the 1.3.0 deadlock, stopped-train, circuit, one-way signal and wrong-side results were checked in one too. Live multiplayer, graphical 2.0 and a client elevator descent still need testing.
 
 ## How to read the results
 
 - Named stops are matched by exact name, force, and surface. Another matching stop on the train's surface can supply a route. If a stop matches on another surface and the local search finds no stop or only disconnected available endpoints, the result is inconclusive.
 - Availability is based on the engine's current stop filters. A count of reservations is a snapshot. Dispatch, reservations, fuel, and signal passage are still governed by the live train simulation.
-- A disconnected result means an exhaustive rail search found no connection to an available, attached destination. A connected-but-rejected result means some track connects, but the pathfinder could not use it in the check. Inspect the route's approach direction and signals in Factorio.
+- A disconnected result means an exhaustive rail search found no connection to an available, attached destination. A connected-but-rejected result means some track connects, but the pathfinder could not use it in the check. The checker then walks the rails the way a train drives them, obeying one-way signals. If that shows a signal, stop or locomotive facing the wrong way, it says so; otherwise the cause stays unknown.
+- At a signal, the checker looks at the blocks the train needs next (through chain signals to the first rail signal), finds the trains standing in them and follows who is waiting for whom. A deadlock means each train in a loop is waiting for the next; one of them may still find another route. A "reserved" result is inferred from an empty block behind a closed signal.
 - When no ring is drawn, endpoint coordinates show where to inspect the destination. Use Factorio to inspect individual rails and signals.
-- Large searches can return an inconclusive result. The checker considers up to 16 matching local stops, 512 rails, and 1,000 pathfinder steps. Repeated requests are throttled.
+- Large searches can return an inconclusive result. The checker considers up to 16 matching local stops, 512 rails when looking for a gap, 8,000 when looking for a signal fault, 10,000 pathfinder steps and a queue of 64 trains. Repeated requests are throttled.
 - Concrete temporary and interrupt destinations can be checked. Custom cross-surface routing and unresolved dispatcher destinations are outside the scope of the check.
 
 ## Compatibility

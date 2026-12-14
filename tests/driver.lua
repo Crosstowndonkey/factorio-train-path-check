@@ -8,6 +8,8 @@ local function find(element, name)
   end
 end
 local model = require("gui-model")
+local routefault = require("scripts.routefault")
+local waiting = require("scripts.waiting")
 
 remote.add_interface("route-check-test", {
   seed_render = function(stock)
@@ -141,6 +143,14 @@ remote.add_interface("route-check-test", {
   end,
   has_marker = function(index) return storage.markers[index] ~= nil end,
   check = diagnose.check,
+  -- Only the mod that made a setting can change it.
+  set_markers = function(index, on)
+    game.get_player(index).mod_settings["train-path-check-markers"] = {value = on}
+  end,
+  limits = function(search, trains)
+    routefault.limit = search
+    waiting.limits.trains = trains
+  end,
   accessibility = diagnose.test_accessibility,
   empty_rail_seeds = function(rail)
     return diagnose.test_connected({get_rails = function() return {} end}, {rail}, diagnose.test_limits.rails)
