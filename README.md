@@ -9,26 +9,26 @@ Train Path Check explains what Factorio can tell you about one train's current d
 1. In **Settings → Controls**, bind **Check train path**. The binding starts empty.
 2. Use Factorio's train alert to locate the train, or find it directly.
 3. Hover a locomotive or wagon on your force and press your binding.
-4. Read the snapshot. Press **Close**, **Esc**, or **E** to dismiss it, or run the check again to refresh it.
+4. Read the panel at the left of the screen: a red, yellow or green light, what was found and, where the check supports it, what to do next. Drag it by its title bar. The round arrow checks the same train again (at most once a second). Press the cross, **Esc**, or **E** to close it.
 
-Install the release for your Factorio series. Version 1.1.0 is the Factorio 2.0 build (Base 2.0.36 or later) and 1.1.1 is the same code for Factorio 2.1. Space Age is optional. Checking a train leaves the train and its schedule unchanged.
+Install the release for your Factorio series. Version 1.2.0 is the Factorio 2.0 build (Base 2.0.36 or later) and 1.2.1 is the same code for Factorio 2.1. Space Age is optional. Checking a train leaves the train and its schedule unchanged.
 
 ## Temporary markers
 
 For a unique bad destination, look for a blue ring at the stop or rail waypoint. If the tracks are proven disconnected, an orange ring shows the closest open rail end on the train's connected track, measured in a straight line to the destination. This can be a siding. It tells you where track ends, without guessing which piece you intended to build. A closed component may have no open end.
 
-**Show on map** requests remote view at the orange ring, or the blue one if it stands alone. It works while the markers are active and the player controller allows it. Changing surfaces clears the snapshot. Duplicate names, missing stops and inconclusive checks have no markers. A rejected route has no known cause and only the destination can be marked.
+When there is an orange ring, **Show break** requests remote view there and **Show destination** requests it at the blue ring. A blue ring standing alone has just **Show destination**. It works while the markers are active and the player controller allows it. Changing surfaces clears the snapshot. Duplicate names, missing stops and inconclusive checks have no markers. A rejected route has no known cause and only the destination can be marked.
 
 Rings are private and last up to 1,200 ticks (20 seconds at normal speed). Close the panel or check again to remove them. The text remains a snapshot after track changes. Disable **Show temporary train path markers** in per-player mod settings for text alone.
 
-The earlier client screenshots predate this feature. Marker appearance, live multiplayer, graphical 2.0 and a client elevator descent still need testing.
+The 1.2.0 panel, the rings and both map buttons were checked in a 2.1.25 client. Live multiplayer, graphical 2.0 and a client elevator descent still need testing.
 
 ## How to read the results
 
 - Named stops are matched by exact name, force, and surface. Another matching stop on the train's surface can supply a route. If a stop matches on another surface and the local search finds no stop or only disconnected available endpoints, the result is inconclusive.
 - Availability is based on the engine's current stop filters. A count of reservations is a snapshot. Dispatch, reservations, fuel, and signal passage are still governed by the live train simulation.
 - A disconnected result means an exhaustive rail search found no connection to an available, attached destination. A connected-but-rejected result means some track connects, but the pathfinder could not use it in the check. Inspect the route's approach direction and signals in Factorio.
-- Endpoint coordinates identify where to inspect the destination. Use Factorio to inspect individual rails and signals.
+- When no ring is drawn, endpoint coordinates show where to inspect the destination. Use Factorio to inspect individual rails and signals.
 - Large searches can return an inconclusive result. The checker considers up to 16 matching local stops, 512 rails, and 1,000 pathfinder steps. Repeated requests are throttled.
 - Concrete temporary and interrupt destinations can be checked. Custom cross-surface routing and unresolved dispatcher destinations are outside the scope of the check.
 

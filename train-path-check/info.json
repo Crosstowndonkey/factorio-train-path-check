@@ -1,7 +1,7 @@
 {
   "name": "train-path-check",
   "title": "Train Path Check",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "author": "Crosstowndonkey",
   "factorio_version": "2.1",
   "dependencies": ["base >= 2.1.0"],

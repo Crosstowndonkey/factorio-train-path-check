@@ -1,3 +1,10 @@
+local function find(element, name)
+  for _, child in ipairs(element.children) do
+    if child.valid and child.name == name then return child end
+    local found = child.valid and find(child, name)
+    if found then return found end
+  end
+end
 local fixtures = require("fixtures")
 local elevator = require("compat-elevator")
 local se = "space-exploration"
@@ -195,7 +202,7 @@ if mode then
         print("PASS registered hotkey handler used the selected replacement")
         local panel = assert(player.gui.screen[panel_name])
         pass("replacement diagnosis rendered a destination snapshot mid-crossing",
-          panel.children[1].caption[2] == case.arrival.backer_name)
+          find(panel, "tpc-destination").caption[2] == case.arrival.backer_name)
         remote.call(checker, "verify_storage")
       end
       case.examined = true

@@ -1,9 +1,9 @@
 # Gallery
 
-These are earlier Factorio 2.1.25 client captures. They predate the map button and markers. A marker screenshot needs a new client session.
+Factorio 2.1.25 client captures of the 1.2.0 panel, taken Dec 14 2026 (the game's own screenshots of a test world).
 
-1. **C150-missing-loco.png** — Missing platform has no matching stop on Nauvis.
-2. **C150-disconnected-loco.png** — The train cannot reach Isolated platform by connected track. The coordinates identify the destination.
-3. **F-after.png** — After an elevator ascent, a space train in Nauvis Orbit has a destination on another surface. The check is inconclusive.
+1. **1-disconnected.png** — A gap in the track: red light, what to check, a blue ring on the stop and an orange ring at the break.
+2. **2-show-break.png** — After "Show break": the map view at the orange ring, with the panel still open.
+3. **3-full-stop.png** — A stop that takes no trains: what to do, and a blue ring on the stop.
 
-All three are 1280×720 game captures. The thumbnail is a crop of the disconnected-track capture.
+All three are 1280×720 crops. The thumbnail is a crop of an earlier disconnected-track capture.

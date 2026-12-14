@@ -18,7 +18,6 @@ local function node(values, parent)
     for _, child in ipairs(element.children) do child.destroy() end
     if element.name then parent[element.name] = nil end
   end
-  element.force_auto_center = function() assert(element.auto_center) end
   return element
 end
 

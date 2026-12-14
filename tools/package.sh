@@ -63,6 +63,13 @@ with ZipFile(archive) as package:
         missing unavailable unattached probe-route disconnected rejected unknown throttled target invalid-rail
         stop-cap rail-cap step-cap probe-invalid topology no-seeds cross-surface
     """.split())
+    # The headline and next-step keys are built from the result code.
+    expected -= {"head-", "next-"}
+    expected.update("head-" + code for code in """selection foreign wait-signal arrive-signal wait-station live-route
+        manual no-schedule native-other missing unavailable unattached probe-route disconnected rejected unknown
+        throttled""".split())
+    expected.update("next-" + code for code in """missing unavailable unattached disconnected gap rejected manual
+        no-schedule""".split())
     assert expected <= messages.keys(), sorted(expected - messages.keys())
     assert all(messages[key].strip() for key in expected)
     for key, count in {"destination": 2, "availability": 4, "reservations": 2, "endpoint": 2}.items():

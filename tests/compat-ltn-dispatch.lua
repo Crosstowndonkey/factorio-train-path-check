@@ -1,3 +1,10 @@
+local function find(element, name)
+  for _, child in ipairs(element.children) do
+    if child.valid and child.name == name then return child end
+    local found = child.valid and find(child, name)
+    if found then return found end
+  end
+end
 local fixtures = require("fixtures")
 local red = defines.wire_connector_id.circuit_red
 
@@ -63,7 +70,7 @@ local function tick(case, event, expect, check)
           or type(result.destination) == "table" and result.destination[1] == "train-path-check.temporary-rail"
       end)
       check("LTN dispatch leaves the pre-dispatch panel intact", case.panel.valid
-        and case.panel.children[1].caption[2] == case.depot.backer_name)
+        and find(case.panel, "tpc-destination").caption[2] == case.depot.backer_name)
     end
   end
 end

@@ -2,64 +2,132 @@ local markers = require("scripts.markers")
 local gui = {map_name = "train-path-check-map"}
 gui.frame_name = "train-path-check-panel"
 gui.close_name = "train-path-check-close"
+gui.refresh_name = "train-path-check-refresh"
+gui.destination_name = "train-path-check-destination"
 
-function gui.clear(player)
-  markers.clear(player.index)
-  local frame = player.gui.screen[gui.frame_name]
-  if frame then frame.destroy() end
+local width = 340
+-- Anything not listed is yellow: we don't know that it's fine or broken.
+local lights = {
+  ["live-route"] = "green", ["wait-signal"] = "green", ["arrive-signal"] = "green", ["wait-station"] = "green",
+  missing = "red", unavailable = "red", unattached = "red", disconnected = "red", rejected = "red"
+}
+local sprites = {green = "utility/status_working", yellow = "utility/status_yellow", red = "utility/status_not_working"}
+-- For these the headline already says all there is to say.
+local headline_only = {["wait-signal"] = true, ["arrive-signal"] = true, ["wait-station"] = true}
+local advised = {missing = true, unavailable = true, unattached = true, disconnected = true, rejected = true,
+  manual = true, ["no-schedule"] = true}
+
+function gui.find(element, name)
+  for _, child in ipairs(element.children) do
+    if child.valid then
+      if child.name == name then return child end
+      local found = gui.find(child, name)
+      if found then return found end
+    end
+  end
 end
 
-local function label(frame, caption)
-  local element = frame.add{type = "label", caption = caption}
+local function drop(player)
+  markers.clear(player.index)
+  local frame = player.gui.screen[gui.frame_name]
+  if not frame then return end
+  local location = frame.location
+  frame.destroy()
+  return location
+end
+
+function gui.clear(player)
+  drop(player)
+  if storage.selection then storage.selection[player.index] = nil end
+end
+
+local function label(parent, caption, name, style)
+  local element = parent.add{type = "label", name = name, caption = caption, style = style}
   element.style.single_line = false
-  element.style.maximal_width = 420
+  element.style.maximal_width = width
+  return element
+end
+
+local function titlebar(frame)
+  local bar = frame.add{type = "flow", direction = "horizontal"}
+  bar.drag_target = frame
+  bar.style.horizontal_spacing = 8
+  local title = bar.add{type = "label", caption = {"train-path-check.title"}, style = "frame_title"}
+  title.ignored_by_interaction = true
+  local drag = bar.add{type = "empty-widget", style = "draggable_space_header"}
+  drag.style.horizontally_stretchable = true
+  drag.style.height = 24
+  drag.ignored_by_interaction = true
+  bar.add{type = "sprite-button", name = gui.refresh_name, style = "frame_action_button",
+    sprite = "utility/reset_white", tooltip = {"train-path-check.refresh"}}
+  bar.add{type = "sprite-button", name = gui.close_name, style = "frame_action_button",
+    sprite = "utility/close", tooltip = {"gui.close"}}
 end
 
 function gui.show(player, result, selection)
-  gui.clear(player)
-  local frame = player.gui.screen.add{type = "frame", name = gui.frame_name, direction = "vertical",
-    caption = {"train-path-check.title"}}
-  frame.auto_center = true
-  if result.surface then
-    label(frame, {"train-path-check.destination", result.destination or {"train-path-check.unspecified"}, result.surface})
-  end
-  label(frame, {"train-path-check." .. result.code})
+  local location = drop(player)
+  local frame = player.gui.screen.add{type = "frame", name = gui.frame_name, direction = "vertical"}
+  -- At the side, so it never hides the train being checked. A dragged panel stays put.
+  frame.location = location or {8, 80}
+  titlebar(frame)
+  local body = frame.add{type = "frame", direction = "vertical", style = "inside_shallow_frame_with_padding"}
+  body.style.minimal_width = width + 24
 
-  local evidence = {""}
-  local function detail(caption)
-    if #evidence > 1 then evidence[#evidence + 1] = "  " end
-    evidence[#evidence + 1] = caption
+  local status = body.add{type = "flow", direction = "horizontal"}
+  status.style.vertical_align = "center"
+  status.add{type = "sprite", name = "tpc-light", sprite = sprites[lights[result.code] or "yellow"]}
+  label(status, {"train-path-check.head-" .. result.code}, "tpc-headline", "caption_label")
+  if result.surface then
+    label(body, {"train-path-check.destination", result.destination or {"train-path-check.unspecified"}, result.surface},
+      "tpc-destination")
   end
-  if result.native_full then detail({"train-path-check.native-full"}) end
-  if result.other_surface then detail({"train-path-check.other-surface"}) end
+  if not headline_only[result.code] then
+    body.add{type = "line"}
+    label(body, {"train-path-check." .. result.code}, "tpc-reason")
+  end
+
+  if result.native_full then label(body, {"train-path-check.native-full"}) end
+  if result.other_surface then label(body, {"train-path-check.other-surface"}) end
   if result.available then
-    detail({"train-path-check.availability", result.available, result.full, result.disabled, result.unattached})
+    label(body, {"train-path-check.availability", result.available, result.full, result.disabled, result.unattached},
+      "tpc-stops")
   end
   if result.reserved and result.limit < 4294967295 then
-    detail({"train-path-check.reservations", result.reserved, result.limit})
+    label(body, {"train-path-check.reservations", result.reserved, result.limit})
   end
-  if result.reason then detail({"train-path-check." .. result.reason}) end
+  if result.reason then label(body, {"train-path-check." .. result.reason}) end
   if result.code == "unknown" and result.probe_reason and result.probe_reason ~= result.reason then
-    detail({"train-path-check." .. result.probe_reason})
+    label(body, {"train-path-check." .. result.probe_reason})
   end
-  if result.code == "unknown" and result.physical then detail({"train-path-check.connected"}) end
-  if result.endpoint and result.code ~= "probe-route" then
-    detail({"train-path-check.endpoint", result.endpoint.x, result.endpoint.y})
+  if result.code == "unknown" and result.physical then label(body, {"train-path-check.connected"}) end
+
+  local marked = markers.show(player, result, selection)
+  -- "Unavailable" without stop counts is a temporary rail stop: there is no named stop to free up.
+  if advised[result.code] and not (result.code == "unavailable" and not result.available) then
+    local key = "next-" .. result.code
+    if result.code == "disconnected" and not (marked and result.nearest) then key = "next-gap" end
+    label(body, {"train-path-check." .. key}, "tpc-next", "bold_label")
   end
-  if #evidence > 1 then label(frame, evidence) end
-  if markers.show(player, result, selection) then
+  if marked then
     if result.nearest then
-      local pos = result.nearest.position
       local layer = result.nearest.layer == defines.rail_layer.elevated and
         {"train-path-check.elevated"} or {"train-path-check.ground"}
-      label(frame, {"train-path-check.open-end", pos.x, pos.y, layer})
+      label(body, {"train-path-check.open-end", layer})
     else
-      label(frame, {"train-path-check.stop-ring"})
+      label(body, {"train-path-check.stop-ring"})
     end
-    frame.add{type = "button", name = gui.map_name, caption = {"train-path-check.map"}}
+    local buttons = body.add{type = "flow", direction = "horizontal"}
+    buttons.add{type = "button", name = gui.map_name,
+      caption = {result.nearest and "train-path-check.map-break" or "train-path-check.map"}}
+    if result.nearest then
+      buttons.add{type = "button", name = gui.destination_name, caption = {"train-path-check.map"}}
+    end
+  elseif result.endpoint and result.code ~= "probe-route" then
+    -- No rings (turned off, or nothing proven): the position is the only pointer left.
+    label(body, {"train-path-check.endpoint", result.endpoint.x, result.endpoint.y})
   end
-  frame.add{type = "button", name = gui.close_name, caption = {"gui.close"}}
-  frame.force_auto_center()
+  storage.selection = storage.selection or {}
+  storage.selection[player.index] = selection
   if not player.opened then player.opened = frame end
 end
 

@@ -1,4 +1,4 @@
-> **Early release: not fully tested yet.** It passes automated tests on Factorio 2.0 and 2.1, but my own checks in the game are not finished, especially the new on-map markers. Updates will follow quickly as I complete QA and testing. Please report anything that looks wrong on the [Donkeywork Games Discord](https://discord.gg/AabyFdsP5p).
+> **Early release: not fully tested yet.** It passes automated tests on Factorio 2.0 and 2.1, but my own checks in the game are not finished. Updates will follow quickly as I complete QA and testing. Please report anything that looks wrong on the [Donkeywork Games Discord](https://discord.gg/AabyFdsP5p).
 
 A train says **No path**. Is the stop missing, is the track disconnected, or can the train see connected rails but find no usable route? Train Path Check takes a snapshot of one train and its current destination.
 
@@ -6,7 +6,7 @@ A train says **No path**. Is the stop missing, is the track disconnected, or can
 
 1. Open **Settings → Controls** and bind **Check train path**. It starts unbound.
 2. Find the train, for example through its alert. Hover over a locomotive or wagon on your force.
-3. Press your key. Read the result and use **Show on map** if available. Close the panel or check again after making changes.
+3. Press your key. The panel gives the result, a red, yellow or green light and, where the check supports it, what to do next. Use **Show break** or **Show destination** if offered, and the round arrow to check again after making changes.
 
 ## What the result means
 
@@ -26,7 +26,7 @@ A train with a path, waiting at a station or signal, braking for a signal, in ma
 
 With a unique destination, a **blue ring** shows the stop or temporary rail for a proven disconnect, rejected route, full or disabled stop or unattached stop. For a disconnect the **orange ring** shows the nearest open rail end on the train's network, measured in a straight line to the destination. It might be a siding. Only the open end is proven. A closed loop may have no open end.
 
-**Show on map** requests remote view at that end, or at the destination if there is no marked end. Changing surfaces clears the snapshot. Rings last up to 20 seconds at normal speed. Turn off **Show temporary train path markers** in per-player mod settings to use text alone.
+**Show break** requests remote view at that end, and **Show destination** at the blue ring. Changing surfaces clears the snapshot. Rings last up to 20 seconds at normal speed. Turn off **Show temporary train path markers** in per-player mod settings to use text alone.
 
 ## Compatibility
 
@@ -34,7 +34,7 @@ Headless tests covered Factorio **2.0.76** and **2.1.25**, each with Base alone,
 
 On **2.1.25**, tests included Space Exploration **0.7.64** and a set with se-space-trains **1.1.5** and LogisticTrainNetwork **3.5.3**. Earlier client checks covered a trip from Nauvis to Nauvis Orbit. The checker can inspect a local route to an elevator stop. It cannot route through an elevator or between surfaces.
 
-The new marker appearance and map interaction still need client checks. Live multiplayer, a graphical 2.0 run, SE descent in a client and saving during a transfer remain unverified.
+The panel, rings and map buttons were checked in a 2.1.25 client. Live multiplayer, a graphical 2.0 run, SE descent in a client and saving during a transfer remain unverified.
 
 ## FAQ
 

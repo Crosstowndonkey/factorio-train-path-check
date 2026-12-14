@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """First publication of Train Path Check on the mod portal. Run tools/package.sh and tools/make_release.py first.
 Reads the API key from ~/.config/factorio/modportal-api-key; it goes to curl through stdin, never the command line.
-Usage: tools/publish.py --first   (do not run again after it has published; use --details to change the page text)"""
+Usage: tools/publish.py --first    (the first publication only)
+       tools/publish.py --update   (a new version: both zips, then the page text and the gallery)
+       tools/publish.py --details  (the page text only)
+       tools/publish.py --gallery  (the gallery only)"""
 import json, pathlib, subprocess, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -11,7 +14,8 @@ KEY_FILE = pathlib.Path.home() / ".config/factorio/modportal-api-key"
 PAGE = ROOT / "publish/portal-description.md"
 SUMMARY = ROOT / "publish/summary.txt"
 RELEASE = ROOT / "dist/release"
-GALLERY = ["C150-missing-loco", "C150-disconnected-loco", "F-after"]
+GALLERY = ["1-disconnected", "2-show-break", "3-full-stop"]
+VERSIONS = ["1.2.0", "1.2.1"]  # Factorio 2.0, then 2.1 (tools/make_release.py)
 
 
 def curl(url, fields, auth=True):
@@ -34,23 +38,38 @@ def details():
                                        ("tags", "trains"), ("source_url", "https://github.com/Crosstowndonkey/factorio-train-path-check")]))
 
 
-def main():
-    if "--details" in sys.argv:
-        return details()
-    if "--first" not in sys.argv:
-        sys.exit(__doc__)
-    url = curl(f"{API}/init_publish", [("mod", MOD)])["upload_url"]
-    print("2.0 build:", curl(url, [("file", f"@{RELEASE}/{MOD}_1.1.0.zip"), ("description", f"<{PAGE}"),
-                                   ("category", "utilities"), ("license", "default_mit")], auth=False))
-    url = curl(f"{API}/releases/init_upload", [("mod", MOD)])["upload_url"]
-    print("2.1 build:", curl(url, [("file", f"@{RELEASE}/{MOD}_1.1.1.zip")], auth=False))
-    details()
+def gallery():
     images = []
     for name in GALLERY:
         url = curl(f"{API}/images/add", [("mod", MOD)])["upload_url"]
         images.append(curl(url, [("image", f"@{ROOT}/publish/gallery/{name}.png")], auth=False)["id"])
     curl(f"{API}/images/edit", [("mod", MOD), ("images", ",".join(images))])
     print(f"Gallery set. https://mods.factorio.com/mod/{MOD}")
+
+
+def release(version):
+    url = curl(f"{API}/releases/init_upload", [("mod", MOD)])["upload_url"]
+    print(version, curl(url, [("file", f"@{RELEASE}/{MOD}_{version}.zip")], auth=False))
+
+
+def main():
+    if "--update" in sys.argv:
+        for version in VERSIONS:
+            release(version)
+        details()
+        return gallery()
+    if "--gallery" in sys.argv:
+        return gallery()
+    if "--details" in sys.argv:
+        return details()
+    if "--first" not in sys.argv:
+        sys.exit(__doc__)
+    url = curl(f"{API}/init_publish", [("mod", MOD)])["upload_url"]
+    print("2.0 build:", curl(url, [("file", f"@{RELEASE}/{MOD}_1.2.0.zip"), ("description", f"<{PAGE}"),
+                                   ("category", "utilities"), ("license", "default_mit")], auth=False))
+    release("1.2.1")
+    details()
+    gallery()
 
 
 if __name__ == "__main__":

@@ -1,3 +1,10 @@
+local function find(element, name)
+  for _, child in ipairs(element.children) do
+    if child.valid and child.name == name then return child end
+    local found = child.valid and find(child, name)
+    if found then return found end
+  end
+end
 local fixtures = require("fixtures")
 local ltn = require("compat-ltn-dispatch")
 local panel_name = "train-path-check-panel"
@@ -64,24 +71,24 @@ local function tick(case, event, check, elevator)
     rewrite(name)
     local panel = submit(player, case.gap.stock)
     check("request sees dispatcher's immediately preceding rewrite",
-      panel.children[1].caption[2] == name
-      and panel.children[2].caption[1] == "train-path-check.missing")
+      find(panel, "tpc-destination").caption[2] == name
+      and find(panel, "tpc-reason").caption[1] == "train-path-check.missing")
     rewrite(case.gap.name)
     check("same-tick later rewrite leaves the open snapshot intact", panel.valid
-      and panel.children[1].caption[2] == name and check_train(case.gap.stock).code == "disconnected")
+      and find(panel, "tpc-destination").caption[2] == name and check_train(case.gap.stock).code == "disconnected")
   elseif event.tick == 241 then
     local foreign = assert(game.forces["route-other-force"])
     player.force = foreign
     local panel = submit(player, case.gap.stock)
     check("request refuses a valid train owned by another force",
-      panel.children[1].caption[1] == "train-path-check.foreign")
+      find(panel, "tpc-reason").caption[1] == "train-path-check.foreign")
     player.force = game.forces.player
   elseif event.tick == 302 then
     local ghost = assert(surface.create_entity{
       name = "entity-ghost", inner_name = "locomotive", position = {30, 6}, force = player.force
     })
     local panel = submit(player, ghost)
-    check("request rejects a locomotive ghost", panel.children[1].caption[1] == "train-path-check.selection")
+    check("request rejects a locomotive ghost", find(panel, "tpc-reason").caption[1] == "train-path-check.selection")
     ghost.destroy()
   elseif event.tick == 363 then
     local proxy = assert(surface.create_entity{
@@ -90,7 +97,7 @@ local function tick(case, event, check, elevator)
         items = {in_inventory = {{inventory = defines.inventory.fuel, stack = 0}}}}}
     })
     local panel = submit(player, proxy)
-    check("request rejects an item request proxy", panel.children[1].caption[1] == "train-path-check.selection"
+    check("request rejects an item request proxy", find(panel, "tpc-reason").caption[1] == "train-path-check.selection"
       and check_train(proxy).code == "selection")
     proxy.destroy()
   elseif event.tick == 424 and elevator then
@@ -99,16 +106,16 @@ local function tick(case, event, check, elevator)
       position = {1140, 32}, direction = defines.direction.east, force = player.force
     })
     local panel = submit(player, construction)
-    check("request rejects an SE elevator ghost", panel.children[1].caption[1] == "train-path-check.selection")
+    check("request rejects an SE elevator ghost", find(panel, "tpc-reason").caption[1] == "train-path-check.selection")
     construction.destroy()
   elseif event.tick == 485 and elevator then
     local hidden = elevator.local_stop.connected_rail
     local panel = submit(player, hidden)
-    check("request rejects the SE hidden elevator rail", panel.children[1].caption[1] == "train-path-check.selection"
+    check("request rejects the SE hidden elevator rail", find(panel, "tpc-reason").caption[1] == "train-path-check.selection"
       and check_train(hidden).code == "selection")
   elseif event.tick == 546 and elevator then
     local panel = submit(player, elevator.elevator)
-    check("request rejects the SE elevator construction entity", panel.children[1].caption[1] == "train-path-check.selection"
+    check("request rejects the SE elevator construction entity", find(panel, "tpc-reason").caption[1] == "train-path-check.selection"
       and check_train(elevator.elevator).code == "selection")
   end
 end

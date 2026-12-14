@@ -1,3 +1,10 @@
+local function find(element, name)
+  for _, child in ipairs(element.children) do
+    if child.valid and child.name == name then return child end
+    local found = child.valid and find(child, name)
+    if found then return found end
+  end
+end
 local test = require("test-mode")
 local fixtures = require("fixtures")
 local add, prepare, fixture = fixtures.add, fixtures.prepare, fixtures.fixture
@@ -286,12 +293,12 @@ local function gui_tests(tick)
   elseif tick == 121 then
     call("input", player.index)
     local frame = player.gui.screen[panel_name]
-    check("registered input handles empty selection", frame and frame.children[1].caption[1] == "train-path-check.selection")
+    check("registered input handles empty selection", frame and find(frame, "tpc-reason").caption[1] == "train-path-check.selection")
     call("migrate", nil)
     local result = call("request", player.index, case.stock)
     frame = player.gui.screen[panel_name]
-    check("request creates one snapshot panel", result.code == "disconnected" and frame and frame.auto_center and frame.children[2].caption[1] == "train-path-check.disconnected",
-      frame and serpent.line(frame.children[2].caption))
+    check("request creates one snapshot panel", result.code == "disconnected" and frame and frame.location.x == 8 and find(frame, "tpc-reason").caption[1] == "train-path-check.disconnected",
+      frame and serpent.line(find(frame, "tpc-reason").caption))
     local rings = call("rings", player.index)
     check("two private rings on train surface", #rings == 2 and rings[1].surface == case.stock.surface
       and #rings[1].players == 1 and rings[1].players[1] == player and rings[1].forces[1] == player.force
@@ -303,13 +310,13 @@ local function gui_tests(tick)
     local previous = frame
     frame = player.gui.screen[panel_name]
     check("throttle replaces snapshot with one new panel", not previous.valid and frame.valid
-      and frame.children[1].caption[1] == "train-path-check.throttled")
+      and find(frame, "tpc-reason").caption[1] == "train-path-check.throttled")
     local unrelated = player.gui.screen.add{type = "frame", name = "route-unrelated"}
     local fake_close = unrelated.add{type = "button", name = "train-path-check-close"}
     call("close", player.index, fake_close)
     check("unrelated close button leaves snapshot in place", player.gui.screen[panel_name] == frame)
     unrelated.destroy()
-    call("close", player.index, frame["train-path-check-close"])
+    call("close", player.index, find(frame, "train-path-check-close"))
     check("close removes panel", not player.gui.screen[panel_name])
     call("request", player.index, case.stock)
     frame = player.gui.screen[panel_name]
@@ -317,6 +324,7 @@ local function gui_tests(tick)
     check("closing a native GUI leaves the snapshot in place", frame and frame.valid)
     call("closed", player.index, frame)
     check("standard GUI close event destroys the snapshot", not player.gui.screen[panel_name])
+    call("panel_test", player, case)
   elseif tick == 182 then
     call("request", player.index, case.stock)
     local rings = call("rings", player.index)
@@ -325,7 +333,7 @@ local function gui_tests(tick)
     check("reopen after cooldown", player.gui.screen[panel_name] ~= nil)
     call("migrate", 0)
     local schema, last, shared = call("state", player.index)
-    check("older schema clears panel and cooldown", schema == 1 and not last and not shared and not player.gui.screen[panel_name])
+    check("older schema clears panel and cooldown", schema == 2 and not last and not shared and not player.gui.screen[panel_name])
     call("request", player.index, case.stock)
     call("migrate", nil)
     check("absent schema clears obsolete panel", not player.gui.screen[panel_name])
@@ -359,7 +367,7 @@ local function gui_tests(tick)
       tostring(game.get_surface("other-side")) .. "/" .. tostring(player.gui.screen[panel_name]))
     case.stop.destroy()
     local frame = player.gui.screen[panel_name]
-    check("removed endpoint leaves a safe snapshot", frame and frame.children[2].caption[1] == "train-path-check.disconnected")
+    check("removed endpoint leaves a safe snapshot", frame and find(frame, "tpc-reason").caption[1] == "train-path-check.disconnected")
   elseif tick == 250 then
     check("refresh observes removed endpoint", call("request", player.index, case.stock).code == "missing")
     check("missing has no marker", #call("rings", player.index) == 0)
@@ -653,14 +661,14 @@ script.on_event(defines.events.on_tick, function(event)
   elseif storage.reload_tick and event.tick > storage.reload_tick and #game.connected_players == 0 then
     local player = assert(game.get_player(storage.reload_player))
     local frame = player.gui.screen[panel_name]
-    check("open snapshot survives save/reload", frame and frame.children[2].caption[1] == "train-path-check.disconnected")
+    check("open snapshot survives save/reload", frame and find(frame, "tpc-reason").caption[1] == "train-path-check.disconnected")
     check("request timestamp survives save/reload", select(2, call("state", player.index)) == storage.reload_tick)
     check("reloaded cooldown still applies", call("request", player.index, storage.cases.gap.stock).code == "throttled")
     storage.reload_tick = nil
     print("COMPLETE route-reload")
   elseif test.arg == "route-install" then
     local schema, last, shared = call("state", 1)
-    check("existing save loads current schema with empty cooldowns", schema == 1 and not last and not shared)
+    check("existing save loads current schema with empty cooldowns", schema == 2 and not last and not shared)
     local player = game.get_player(1)
     check("existing save can run a diagnostic request",
       (player and call("request", 1, nil).code == "selection" and player.gui.screen[panel_name] ~= nil)
@@ -672,7 +680,7 @@ script.on_event(defines.events.on_tick, function(event)
     if event.tick == 1 then
       local _, last, shared = call("state", storage.saved_request_index)
       check("2.0 to 2.1 upgrade loads updated checker",
-        script.active_mods["train-path-check"] == "1.1.0" and last == storage.saved_request_tick
+        script.active_mods["train-path-check"] == "1.2.0" and last == storage.saved_request_tick
         and shared == storage.saved_request_tick)
       check("2.0 to 2.1 upgrade preserves train and destination", active(case).station == "Gap"
         and case.stock.valid and case.train.state == defines.train_state.no_path)
@@ -682,7 +690,7 @@ script.on_event(defines.events.on_tick, function(event)
       local result = call("request", 1, case.stock)
       local frame = game.get_player(1).gui.screen[panel_name]
       check("updated checker diagnoses the imported train and builds a real panel", result.code == "disconnected"
-        and frame and frame.children[2].caption[1] == "train-path-check.disconnected", result.code)
+        and frame and find(frame, "tpc-reason").caption[1] == "train-path-check.disconnected", result.code)
       print("COMPLETE route-upgrade")
       test.finish(not storage.failed)
     end
@@ -703,7 +711,7 @@ script.on_event(defines.events.on_tick, function(event)
       check("saved rendering ID resolves and can be removed", call("restore_render"))
       local schema, last, shared = call("state", storage.saved_request_index)
       check("per-player and shared timestamps survive save/reload",
-        schema == 1 and last == storage.saved_request_tick and shared == storage.saved_request_tick)
+        schema == 2 and last == storage.saved_request_tick and shared == storage.saved_request_tick)
       check("saved cooldown applies to the stored player index", not call("admit", storage.saved_request_index, game.tick))
     else
       check("save opens after uninstall with train unchanged and input absent",
@@ -769,7 +777,7 @@ script.on_event(defines.events.on_player_joined_game, function()
     panel and not second.gui.screen[panel_name])
   check("second player shares the global throttle", call("request", second.index, case.stock).code == "throttled")
   check("second panel leaves first unchanged", panel.valid and
-    panel.children[2].caption[1] == "train-path-check.disconnected")
+    find(panel, "tpc-reason").caption[1] == "train-path-check.disconnected")
   storage.multiplayer_checked = true
   storage.multiplayer_followup = {tick = game.tick + 6, first = first.index, second = second.index}
 end)

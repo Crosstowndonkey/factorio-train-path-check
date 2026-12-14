@@ -43,7 +43,7 @@ function markers.show(player, result, selection)
   if not supported[result.code] or not result.target or
     not player.mod_settings["train-path-check-markers"].value then return end
   local surface = result.target.surface
-  local entry = {surface = surface.index, ids = {}, position = result.endpoint,
+  local entry = {surface = surface.index, ids = {}, position = result.endpoint, destination = result.endpoint,
     stock = selection, train = selection.train, force = player.force, target = result.target, edge = result.nearest}
   local function ring(position, color, radius)
     local object = rendering.draw_circle{surface = surface, target = position, players = {player},
@@ -61,13 +61,13 @@ function markers.show(player, result, selection)
   return true
 end
 
-function markers.focus(player)
+function markers.focus(player, destination)
   local entry = storage.markers[player.index]
   local mode = player.controller_type
   if entry and not stale(entry) and (mode == defines.controllers.character or mode == defines.controllers.remote
     or mode == defines.controllers.god) then
     local ok = pcall(player.set_controller, {type = defines.controllers.remote,
-      surface = entry.surface, position = entry.position})
+      surface = entry.surface, position = destination and entry.destination or entry.position})
     if ok then return true end
   end
   player.print({"train-path-check.no-map"})
