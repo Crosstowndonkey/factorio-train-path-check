@@ -78,6 +78,11 @@ with ZipFile(archive) as package:
         no-schedule""".split())
     assert expected <= messages.keys(), sorted(expected - messages.keys())
     assert all(messages[key].strip() for key in expected)
+    # The limits named in the messages are the ones the code uses.
+    limits = re.search(r"local limits = \{stops = (\d+), rails = (\d+), steps = (\d+)\}",
+        package.read(folder + "scripts/diagnose.lua").decode())
+    for key, limit in zip(("stop-cap", "rail-cap", "step-cap"), limits.groups()):
+        assert re.search(r"[\d,]+", messages[key]).group().replace(",", "") == limit, (key, messages[key], limit)
     for key, count in {"destination": 2, "availability": 4, "reservations": 2, "endpoint": 2}.items():
         assert set(re.findall(r"__(\d+)__", messages[key])) == {str(n) for n in range(1, count + 1)}
 PYZIP

@@ -695,7 +695,7 @@ script.on_event(defines.events.on_tick, function(event)
     if event.tick == 1 then
       local _, last, shared = call("state", storage.saved_request_index)
       check("2.0 to 2.1 upgrade loads updated checker",
-        script.active_mods["train-path-check"] == "1.3.0" and last == storage.saved_request_tick
+        script.active_mods["train-path-check"] == "1.3.2" and last == storage.saved_request_tick
         and shared == storage.saved_request_tick)
       check("2.0 to 2.1 upgrade preserves train and destination", active(case).station == "Gap"
         and case.stock.valid and case.train.state == defines.train_state.no_path)

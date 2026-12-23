@@ -11,7 +11,7 @@ Train Path Check explains why one train has no path, or why it is standing at a 
 3. Hover a locomotive or wagon on your force and press your binding.
 4. Read the panel at the left of the screen: a red, yellow or green light, what was found and, where the check supports it, what to do next. Drag it by its title bar. The round arrow checks the same train again (at most once a second). Press the cross, **Esc**, or **E** to close it.
 
-Install the release for your Factorio series. Version 1.3.0 is the Factorio 2.0 build (Base 2.0.36 or later) and 1.3.1 is the same code for Factorio 2.1. Space Age is optional. Checking a train leaves the train and its schedule unchanged.
+Install the release for your Factorio series. Version 1.3.2 is the Factorio 2.0 build (Base 2.0.36 or later) and 1.3.3 is the same code for Factorio 2.1. Space Age is optional. Checking a train leaves the train and its schedule unchanged.
 
 ## Temporary markers
 

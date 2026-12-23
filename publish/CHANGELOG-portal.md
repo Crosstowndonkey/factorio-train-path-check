@@ -1,3 +1,7 @@
+## 1.3.2
+
+- The message for a search that ran out of steps named the old limit of 1,000 steps. The limit is 10,000.
+
 ## 1.3.0
 
 - A train at a signal now says why: a deadlock, a stopped train ahead, a circuit-held signal, a reserved track or another train in the way.
