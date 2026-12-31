@@ -9,7 +9,7 @@ local width = 340
 -- Anything not listed is yellow: we don't know that it's fine or broken.
 local lights = {
   ["live-route"] = "green", ["wait-signal"] = "green", ["arrive-signal"] = "green", ["wait-station"] = "green",
-  missing = "red", unavailable = "red", unattached = "red", disconnected = "red", rejected = "red"
+  ["no-fuel"] = "red", missing = "red", unavailable = "red", unattached = "red", disconnected = "red", rejected = "red"
 }
 -- A cause says more than the code it belongs to, so it decides the light where it has one.
 local cause_lights = {deadlock = "red", ["queue-deadlock"] = "red", stopped = "red",
@@ -18,10 +18,11 @@ local cause_lights = {deadlock = "red", ["queue-deadlock"] = "red", stopped = "r
 local cause_advised = {deadlock = true, ["queue-deadlock"] = true, stopped = true, circuit = true,
   ["queue-circuit"] = true, signal = true, side = true, reverse = true}
 local sprites = {green = "utility/status_working", yellow = "utility/status_yellow", red = "utility/status_not_working"}
+gui.sprites = sprites
 -- For these the headline already says all there is to say.
 local headline_only = {["wait-signal"] = true, ["arrive-signal"] = true, ["wait-station"] = true}
 local advised = {missing = true, unavailable = true, unattached = true, disconnected = true, rejected = true,
-  manual = true, ["no-schedule"] = true}
+  manual = true, ["no-schedule"] = true, ["no-fuel"] = true}
 
 function gui.find(element, name)
   for _, child in ipairs(element.children) do
@@ -54,19 +55,19 @@ local function label(parent, caption, name, style)
   return element
 end
 
-local function titlebar(frame)
+function gui.titlebar(frame, caption, refresh_name, close_name, refresh_tip)
   local bar = frame.add{type = "flow", direction = "horizontal"}
   bar.drag_target = frame
   bar.style.horizontal_spacing = 8
-  local title = bar.add{type = "label", caption = {"train-path-check.title"}, style = "frame_title"}
+  local title = bar.add{type = "label", caption = caption, style = "frame_title"}
   title.ignored_by_interaction = true
   local drag = bar.add{type = "empty-widget", style = "draggable_space_header"}
   drag.style.horizontally_stretchable = true
   drag.style.height = 24
   drag.ignored_by_interaction = true
-  bar.add{type = "sprite-button", name = gui.refresh_name, style = "frame_action_button",
-    sprite = "utility/reset_white", tooltip = {"train-path-check.refresh"}}
-  bar.add{type = "sprite-button", name = gui.close_name, style = "frame_action_button",
+  bar.add{type = "sprite-button", name = refresh_name, style = "frame_action_button",
+    sprite = "utility/reset_white", tooltip = refresh_tip}
+  bar.add{type = "sprite-button", name = close_name, style = "frame_action_button",
     sprite = "utility/close", tooltip = {"gui.close"}}
 end
 
@@ -75,13 +76,13 @@ function gui.show(player, result, selection)
   local frame = player.gui.screen.add{type = "frame", name = gui.frame_name, direction = "vertical"}
   -- At the side, so it never hides the train being checked. A dragged panel stays put.
   frame.location = location or {8, 80}
-  titlebar(frame)
+  gui.titlebar(frame, {"train-path-check.title"}, gui.refresh_name, gui.close_name, {"train-path-check.refresh"})
   local body = frame.add{type = "frame", direction = "vertical", style = "inside_shallow_frame_with_padding"}
   body.style.minimal_width = width + 24
 
   local status = body.add{type = "flow", direction = "horizontal"}
   status.style.vertical_align = "center"
-  local light = cause_lights[result.cause] or lights[result.code] or "yellow"
+  local light = result.dry and "red" or cause_lights[result.cause] or lights[result.code] or "yellow"
   status.add{type = "sprite", name = "tpc-light", sprite = sprites[light]}
   local head = result.cause and "head-cause-" .. result.cause or "head-" .. result.code
   label(status, {"train-path-check." .. head}, "tpc-headline", "caption_label")
@@ -94,6 +95,7 @@ function gui.show(player, result, selection)
     local reason = result.cause and "cause-" .. result.cause or result.code
     label(body, {"train-path-check." .. reason, result.blocker or result.count or ""}, "tpc-reason")
   end
+  if result.dry then label(body, {"train-path-check.also-no-fuel"}, "tpc-dry") end
   if result.foreign_blocker then label(body, {"train-path-check.foreign-blocker"}) end
 
   if result.native_full then label(body, {"train-path-check.native-full"}) end

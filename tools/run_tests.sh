@@ -4,8 +4,14 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 source "$root/tools/engine.sh"
 if [[ ${1:-} == both ]]; then
   status=0
-  CHECK_UPGRADE=1 FACTORIO_VERSION=2.0 "$0" || status=1
-  FACTORIO_VERSION=2.1 "$0" || status=1
+  # The two versions share nothing, so they run side by side; each one's output is printed whole.
+  logs="$(mktemp -d "${TMPDIR:-/tmp}/train-path-both.XXXXXXXX")"
+  trap 'rm -rf -- "$logs"' EXIT
+  CHECK_UPGRADE=1 FACTORIO_VERSION=2.0 "$0" > "$logs/2.0" 2>&1 & old=$!
+  FACTORIO_VERSION=2.1 "$0" > "$logs/2.1" 2>&1 & new=$!
+  wait "$old" || status=1
+  wait "$new" || status=1
+  cat "$logs/2.0" "$logs/2.1"
   exit "$status"
 fi
 export FACTORIO_VERSION="${FACTORIO_VERSION:-2.1}"
@@ -68,7 +74,10 @@ save_test() {
 archive="$("$root/tools/package.sh" --build "$FACTORIO_VERSION")"
 echo "PASS archive, metadata, changelog and English locale"
 
-for mode in base elevated space-age; do
+# Each mode has its own folder, game and world, so they run at the same time. The timing part (scale) comes after,
+# on its own.
+run_mode() {
+  mode="$1"
   echo "=== $mode ==="
   dir="$work/$mode"
   mkdir -p "$dir/write" "$dir/mods"
@@ -115,8 +124,9 @@ JSON
   if [[ "$mode" == base ]]; then
     profile=route-gui
     [[ "$FACTORIO_VERSION" != 2.0 ]] || profile=route-gui-model
-    save_test "$dir/gui.log" "$dir/test.zip" 1700 "$profile"
+    save_test "$dir/gui.log" "$dir/test.zip" 1720 "$profile"
     verify "$dir/gui.log" "COMPLETE $profile"
+    [[ "$profile" != route-gui ]] || rg -qx 'DONE list and alerts' "$dir/gui.log"
     save_test "$dir/reload-storage.log" "$dir/test.zip" 20 route-reload-storage
     verify "$dir/reload-storage.log" 'COMPLETE route-reload-storage'
     mod_list true false
@@ -162,7 +172,19 @@ JSON
       factorio="$engine"
     fi
   fi
+}
+
+declare -A running
+for mode in base elevated space-age; do
+  (run_mode "$mode") > "$work/$mode.out" 2>&1 &
+  running[$mode]=$!
 done
+failed=0
+for mode in base elevated space-age; do
+  wait "${running[$mode]}" || failed=1
+  cat "$work/$mode.out"
+done
+[[ "$failed" == 0 ]] || { echo "FAIL a test mode failed"; exit 1; }
 
 echo '=== base scale ==='
 mode=scale

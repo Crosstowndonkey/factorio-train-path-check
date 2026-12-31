@@ -1,4 +1,15 @@
 ---------------------------------------------------------------------------------------------------
+Version: 1.4.0
+  Features:
+    - Two toolbar buttons. One gives you a cursor: click a train to check it. The other lists every stuck train.
+    - The list shows trains with no path, out of fuel, or at a signal for over a minute, with the cause and how long.
+      Check a train or go to it from there.
+    - A setting for an alert when a train has been at a signal for a number of minutes you choose. Off by default.
+  Changes:
+    - Check train path now has a default key, Ctrl + Shift + T. A key you set yourself is kept.
+  Bugfixes:
+    - A train with a path but no fuel was reported as fine. It now says it is out of fuel.
+---------------------------------------------------------------------------------------------------
 Version: 1.3.2
   Bugfixes:
     - The message for a search that ran out of steps named the old limit of 1,000 steps. The limit is 10,000.

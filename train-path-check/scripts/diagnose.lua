@@ -259,7 +259,9 @@ function diagnose.check(entity, force)
   if state == states.wait_signal then result.code = "wait-signal"
   elseif state == states.arrive_signal then result.code = "arrive-signal"
   elseif state == states.wait_station then result.code = "wait-station"
-  elseif train.has_path then result.code = "live-route"
+  elseif train.has_path then
+    -- A route is no use to a train that can't move.
+    result.code = waiting.out_of_fuel(train) and "no-fuel" or "live-route"
   elseif train.manual_mode then result.code = "manual"
   elseif state == states.no_schedule then result.code = "no-schedule"
   elseif state == states.no_path or state == states.destination_full then
@@ -268,6 +270,10 @@ function diagnose.check(entity, force)
   else result.code = "native-other" end
   if state == states.wait_signal or state == states.arrive_signal then
     waiting.explain(train, stock.force, result)
+  end
+  -- Not the reason it is standing here, but it won't get away either.
+  if state == states.wait_signal or state == states.wait_station or result.code == "manual" then
+    result.dry = waiting.out_of_fuel(train)
   end
   return result
 end

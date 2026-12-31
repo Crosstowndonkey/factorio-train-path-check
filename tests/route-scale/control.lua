@@ -89,6 +89,10 @@ if test.arg == "route-scale" then
         log({"", "Heavy check, " .. case[1] .. ": ", clock})
         print("PASS " .. case[1] .. " answered " .. case[3])
       end
+      local clock = helpers.create_profiler()
+      local rows, total = remote.call("route-check-test", "stuck", storage.stock.force, 60)
+      clock.stop()
+      log({"", "Heavy check, list of " .. #rows .. " of " .. total .. " stuck trains: ", clock})
       print("PASS 30 admitted full-route checks at normal cooldown")
       print("COMPLETE route-scale")
       test.finish(true)

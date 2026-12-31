@@ -291,7 +291,7 @@ local function gui_tests(tick)
   local case = storage.cases.gap
   if tick == 120 then
     local input = prototypes.custom_input["train-path-check"]
-    check("custom input is present and unbound by default", input and input.key_sequence == "")
+    check("custom input has its default key", input and input.key_sequence == "CONTROL + SHIFT + T")
   elseif tick == 121 then
     call("input", player.index)
     local frame = player.gui.screen[panel_name]
@@ -393,9 +393,9 @@ local function gui_tests(tick)
     storage.old_ring = assert(call("map_test", player, storage.cases))
   elseif tick == 1510 then
     check("TTL removes rendering and storage", not storage.old_ring.valid and not call("has_marker", player.index))
-  elseif tick == 1515 or tick == 1580 or tick == 1610 or tick == 1660 then
+  elseif tick == 1515 or tick == 1580 or tick == 1610 or tick == 1660 or tick == 1690 then
     signal_tests.gui(tick, player, storage.signal_cases, call, check)
-  elseif tick == 1670 then
+  elseif tick == 1695 then
     print("COMPLETE route-gui")
     test.finish(not storage.failed)
   end
@@ -455,7 +455,8 @@ local function run(c)
   c.rebuild.train = c.rebuild.stock.train
   c.rebuild.train.schedule = {current = 1, records = {{station = "Rebuild"}}}
   c.rebuild.train.manual_mode = false
-  expect("rebuilt train uses repaired track", "live-route", c.rebuild)
+  -- (No fuel in this one or in "own reservation": "no-fuel" is only said of a train that has a path.)
+  expect("rebuilt train uses repaired track", "no-fuel", c.rebuild, function() return c.rebuild.train.has_path end)
   if c.planet_stop then
     check("remote fixture belongs to Vulcanus", c.planet_stop.stop.surface.planet.name == "vulcanus")
     expect("same-force match on another planet", "unknown", c.planet_source, function(r) return r.other_surface and r.reason == "cross-surface" end)
@@ -464,7 +465,7 @@ local function run(c)
   expect("existing path", "live-route", c.normal)
   check("mid-path fixture is moving under automatic control",
     c.normal.train.state == defines.train_state.on_the_path and c.normal.train.speed ~= 0)
-  expect("out of fuel with path", "live-route", c.nofuel, function() return c.nofuel.stock.get_fuel_inventory().is_empty() end)
+  expect("out of fuel with path", "no-fuel", c.nofuel, function(r) return not r.dry and c.nofuel.stock.get_fuel_inventory().is_empty() end)
   expect("renamed stop", "missing", c.renamed, function(r) return absent(r) and r.destination == c.renamed.name end)
   expect("deleted stop", "missing", c.deleted, absent)
   expect("case-sensitive stop names", "missing", c.case, absent)
@@ -477,7 +478,7 @@ local function run(c)
   expect("mixed circuit-disabled and full duplicates", "unavailable", c.disabled, function(r) return r.disabled == 1 and r.full == 1 end)
   expect("positive capacity reserved by another train", "unavailable", c.positive_full,
     function(r) return r.full == 1 and r.reserved == 1 and r.limit == 1 end)
-  expect("own reservation retains live route", "live-route", c.own, function() return c.own.stop.trains_count == 1 end)
+  expect("own reservation retains live route", "no-fuel", c.own, function() return c.own.train.has_path and c.own.stop.trains_count == 1 end)
   expect("live full status preserves contradictory availability", "unavailable", c.full_connected,
     function(r) return r.native_full and r.available == 1 and r.full == 1 end,
     "failure", active(c.full_connected), nil, true)
@@ -658,7 +659,7 @@ local function tick_suite(c, event)
       signal_tests.run(storage.signal_cases, call, check)
       check("a reserved block was observed", storage.signal_cases.reserved_done)
     end
-    expect("waiting at a station", "wait-station", c.normal)
+    expect("waiting at a station", "wait-station", c.normal, function(r) return not r.dry end)
     expect("waiting at a red signal", "wait-signal", c.signal,
       function(r) return r.cause == "circuit" and r.marks[1].type == "rail-signal" end)
     local blocked = c.chain_wait
@@ -695,7 +696,7 @@ script.on_event(defines.events.on_tick, function(event)
     if event.tick == 1 then
       local _, last, shared = call("state", storage.saved_request_index)
       check("2.0 to 2.1 upgrade loads updated checker",
-        script.active_mods["train-path-check"] == "1.3.2" and last == storage.saved_request_tick
+        script.active_mods["train-path-check"] == "1.4.0" and last == storage.saved_request_tick
         and shared == storage.saved_request_tick)
       check("2.0 to 2.1 upgrade preserves train and destination", active(case).station == "Gap"
         and case.stock.valid and case.train.state == defines.train_state.no_path)

@@ -141,6 +141,120 @@ remote.add_interface("route-check-test", {
     print("PASS remote map targets exact destination")
     return rendering.get_object_by_id(entry.ids[1])
   end,
+  stuck = function(force, minimum, most)
+    local normal = stuck.limits
+    stuck.limits = {signal = minimum, rows = most or normal.rows}
+    local rows, total = stuck.find(force)
+    stuck.limits = normal
+    return rows, total
+  end,
+  list_test = function(player, c)
+    local i, screen = player.index, player.gui.screen
+    local function reset() storage.global_request, storage.last_request[i] = nil, nil end
+    local function press() script.get_event_handler("train-path-check-list"){player_index = i} end
+    local function click(element) close{player_index = i, element = element} end
+    local function tagged(element, tag, stock)
+      for _, child in ipairs(element.children) do
+        if child.tags[tag] and storage.lists[i][child.tags[tag]] == stock then return child end
+        local found = tagged(child, tag, stock)
+        if found then return found end
+      end
+    end
+    local normal = stuck.limits.signal
+    stuck.limits.signal = 60
+    gui.clear(player)
+    reset()
+    press()
+    local frame = list.frame(player)
+    assert(frame and player.opened == frame and find(frame, "tpc-rows"))
+    print("PASS the key opens the list")
+    local rows, total = stuck.find(player.force)
+    assert(#storage.lists[i] == #rows and #find(frame, "tpc-rows").children == 6 * #rows)
+    assert((find(frame, "tpc-more") ~= nil) == (total > #rows))
+    print("PASS one line for each stuck train")
+    local stock
+    for _, row in ipairs(rows) do if row.stock.surface == c.surface then stock = row.stock end end
+    assert(stock)
+    reset()
+    click(tagged(frame, "tpc_check", stock))
+    assert(frame.valid and screen[gui.frame_name] and storage.selection[i] == stock and player.opened == frame)
+    print("PASS Check opens the check panel beside the list")
+    player.set_controller{type = defines.controllers.god}
+    if not frame.valid then reset() press() frame = list.frame(player) end
+    click(tagged(frame, "tpc_show", stock))
+    assert(player.controller_type == defines.controllers.remote and player.surface == stock.surface)
+    assert(math.abs(player.position.y - stock.position.y) < 1 and list.frame(player))
+    print("PASS Show goes to the train and keeps the list")
+    reset()
+    request(player, stock)
+    frame = list.frame(player)
+    closed{player_index = i, element = frame}
+    assert(not list.frame(player) and not storage.lists[i] and player.opened == screen[gui.frame_name])
+    print("PASS closing the list leaves the check panel, next in line for Esc")
+    gui.clear(player)
+    reset()
+    script.get_event_handler(defines.events.on_lua_shortcut){player_index = i, prototype_name = "train-path-check-list"}
+    assert(list.frame(player))
+    storage.lists[i][1] = {valid = false}
+    local gone
+    for _, child in ipairs(find(list.frame(player), "tpc-rows").children) do
+      if child.tags.tpc_check == 1 then gone = child end
+    end
+    click(gone)
+    assert(not screen[gui.frame_name] and list.frame(player))
+    script.get_event_handler(defines.events.on_lua_shortcut){player_index = i, prototype_name = "train-path-check-list"}
+    assert(not list.frame(player))
+    print("PASS the toolbar button opens and closes it, and a line for a removed train does nothing")
+    stuck.limits.signal = normal
+
+    reset()
+    assert(player.cursor_stack.set_stack("train-path-check-tool"))
+    script.get_event_handler(defines.events.on_player_selected_area){player_index = i, item = "train-path-check-tool",
+      entities = {stock}, tiles = {}, surface = stock.surface, area = {{0, 0}, {0, 0}}}
+    assert(storage.selection[i] == stock and screen[gui.frame_name] and not player.cursor_stack.valid_for_read)
+    gui.clear(player)
+    script.get_event_handler(defines.events.on_player_selected_area){player_index = i, item = "blueprint",
+      entities = {stock}, tiles = {}, surface = stock.surface, area = {{0, 0}, {0, 0}}}
+    assert(not screen[gui.frame_name])
+    print("PASS a click with the toolbar cursor checks that train, and other tools are left alone")
+    assert(prototypes.item["train-path-check-tool"].hidden and prototypes.shortcut["train-path-check-tool"]
+      and prototypes.shortcut["train-path-check-list"])
+
+    local setting = "train-path-check-alert-minutes"
+    local function alerts()
+      local count = 0
+      for _, surface in pairs(player.get_alerts{type = defines.alert_type.custom}) do
+        for _, kind in pairs(surface) do count = count + #kind end
+      end
+      return count
+    end
+    assert(not storage.alerting and script.get_event_handler and alerts() == 0)
+    player.mod_settings[setting] = {value = 1}
+    stuck.settings_changed()
+    assert(storage.alerting)
+    stuck.alert()
+    assert(alerts() == 0)
+    print("PASS no alert before the wait is that long")
+    local waiting_trains = 0
+    for id, entry in pairs(storage.since) do
+      local train = game.train_manager.get_train_by_id(id)
+      if entry.state == defines.train_state.wait_signal and train and train.front_stock.force == player.force then
+        entry.tick, waiting_trains = game.tick - 7200, waiting_trains + 1
+      end
+    end
+    storage.since[4000000000] = {state = defines.train_state.wait_signal, tick = 0}
+    stuck.alert()
+    assert(waiting_trains > 0 and alerts() == waiting_trains, alerts() .. " of " .. waiting_trains)
+    stuck.alert()
+    assert(alerts() == waiting_trains and not storage.since[4000000000])
+    print("PASS one alert for each train at a signal that long, and none twice")
+    player.mod_settings[setting] = {value = 0}
+    stuck.settings_changed()
+    assert(not storage.alerting)
+    print("PASS the alert check stops when nobody wants it")
+    print("DONE list and alerts")
+    reset()
+  end,
   has_marker = function(index) return storage.markers[index] ~= nil end,
   check = diagnose.check,
   -- Only the mod that made a setting can change it.

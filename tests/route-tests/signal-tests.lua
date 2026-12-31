@@ -219,6 +219,9 @@ function tests.gui(tick, player, c, call, check)
     c.against_near.destroy()
   elseif tick == 1610 then
     check("removing a marked signal clears its ring", not storage.signal_ring.valid)
+  elseif tick == 1690 then
+    player.set_controller{type = defines.controllers.god}
+    call("list_test", player, c)
   elseif tick == 1660 then
     call("set_markers", player.index, false)
     call("request", player.index, c.behind_parked)
@@ -269,6 +272,47 @@ function tests.run(c, call, check)
     function(r) return not r.marks and r.target == c.wrong_stop end)
   case("wrong signal beyond the rail limit", c.long, "rejected", "signal",
     function(r) return r.physical == nil and marks(r, c.long_signal) end)
+
+  -- The list of stuck trains.
+  local function listed(minimum)
+    local by_stock = {}
+    local rows, total = call("stuck", game.forces.player, minimum, 1000)
+    for _, row in ipairs(rows) do by_stock[row.stock.unit_number] = row end
+    return by_stock, rows, total
+  end
+  local early = listed(3600)
+  check("a short wait at a signal is not stuck", not early[c.north.unit_number] and not early[c.behind_parked.unit_number])
+  local found, rows, total = listed(60)
+  local function row(stock) return found[stock.unit_number] or {} end
+  check("a long one is, with its cause", row(c.north).cause == "deadlock" and row(c.south).cause == "deadlock"
+    and row(c.late).cause == "queue-deadlock" and row(c.manual_tail).cause == "stopped"
+    and row(c.behind_parked).cause == "train")
+  check("a train out of fuel is listed as that", row(c.dry_head).code == "no-fuel")
+  check("a train with no path is listed, waiting since it lost it", row(c.against).code == "no-path"
+    and row(c.against).tick < 200, row(c.against).tick)
+  check("parked, manual and foreign trains are not", not found[c.parked.unit_number]
+    and not found[c.manual_head.unit_number] and not found[c.foreign_tail.unit_number] == (c.foreign_tail.force ~= game.forces.player))
+  local agree, sorted = true, true
+  for i, entry in ipairs(rows) do
+    if entry.code == "signal" and ask(entry.stock).cause ~= entry.cause then agree = false end
+    if i > 1 and rows[i - 1].tick > entry.tick then sorted = false end
+  end
+  check("every listed cause is what a check of that train says", agree)
+  check("the longest wait comes first", sorted and total == #rows, total)
+  local shown, all = call("stuck", game.forces.player, 60)
+  check("the window shows 40 at most and counts them all", all == total and #shown == math.min(40, total)
+    and shown[1].stock == rows[1].stock, #shown .. " of " .. all)
+  local fuel = c.behind_parked.get_fuel_inventory()
+  local coal = fuel.get_contents()[1].count
+  local burner = c.behind_parked.burner
+  local burning, left = burner.currently_burning, burner.remaining_burning_fuel
+  fuel.clear()
+  burner.currently_burning = nil
+  local dry = ask(c.behind_parked)
+  check("a waiting train that is also out of fuel says so", dry.code == "wait-signal" and dry.cause == "train" and dry.dry)
+  fuel.insert{name = "coal", count = coal}
+  burner.currently_burning = burning
+  burner.remaining_burning_fuel = left
 
   call("limits", 5, 64)
   case("capped route search blames nothing", c.against, "rejected", nil, function(r) return not r.marks end)

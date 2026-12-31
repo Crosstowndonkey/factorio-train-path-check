@@ -24,10 +24,10 @@ return function(surface, fixture, expect, check)
   if quality then
     check("rare rolling stock and stop created", healthy.stock.quality.name == quality and healthy.stop.quality.name == quality)
   end
-  expect("custom healthy " .. locomotive .. "/" .. stop, "live-route", healthy)
+  expect("custom healthy " .. locomotive .. "/" .. stop, "no-fuel", healthy, function() return healthy.train.has_path end)
   healthy.train.schedule = {current = 1, records = {{station = prefix .. "Reassigned", temporary = true}}}
   expect("dispatch rewrite supersedes a live route", "missing", healthy)
   healthy.train.schedule = {current = 1, records = {{station = healthy.name}}}
-  expect("dispatch rewrite restores a live route", "live-route", healthy)
+  expect("dispatch rewrite restores a live route", "no-fuel", healthy, function() return healthy.train.has_path end)
   expect("custom gap " .. locomotive .. "/" .. stop, "disconnected", broken)
 end

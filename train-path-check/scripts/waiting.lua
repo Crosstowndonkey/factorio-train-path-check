@@ -82,9 +82,12 @@ local function occupants(rail, train, context)
   return found
 end
 
--- What a signal is holding this train back for.
+-- What a signal is holding this train back for. Remembered in the context: a list of trains asks about the same
+-- queue many times over.
 local function holds(train, context)
+  if context.holds[train.id] then return context.holds[train.id] end
   local hold = {blockers = {}}
+  context.holds[train.id] = hold
   local seen = {}
   for _, block in ipairs(needed_blocks(train)) do
     local signal = block.signal
@@ -200,9 +203,14 @@ local function describe(train, force)
     or {"train-path-check.doing-foreign"}
 end
 
+-- What the checks of one surface in one tick can share.
+function waiting.context()
+  return {rails = {}, holds = {}}
+end
+
 -- Adds cause, marks and counts to the result of a train waiting or braking at a signal.
-function waiting.explain(train, force, result)
-  local context = {rails = {}}
+function waiting.explain(train, force, result, context)
+  context = context or waiting.context()
   local queue = follow(train, context)
   local own = queue.own
   if not own then return end
@@ -234,4 +242,5 @@ function waiting.explain(train, force, result)
 end
 
 waiting.limits = limits
+waiting.out_of_fuel = out_of_fuel
 return waiting

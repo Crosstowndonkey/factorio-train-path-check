@@ -80,16 +80,22 @@ function markers.show(player, result, selection)
   return true
 end
 
+-- Moves the player's view there. False if this player can't use the map view just now.
+function markers.go(player, surface, position)
+  local mode = player.controller_type
+  if mode == defines.controllers.character or mode == defines.controllers.remote or mode == defines.controllers.god then
+    if pcall(player.set_controller, {type = defines.controllers.remote, surface = surface, position = position}) then
+      return true
+    end
+  end
+  player.print({"train-path-check.no-map"})
+end
+
 function markers.focus(player, destination)
   local entry = storage.markers[player.index]
-  local mode = player.controller_type
-  if entry and not stale(entry) and (mode == defines.controllers.character or mode == defines.controllers.remote
-    or mode == defines.controllers.god) then
-    local position = destination and entry.destination
-      or entry.follow and entry.follow.position or entry.position
-    local ok = pcall(player.set_controller, {type = defines.controllers.remote,
-      surface = entry.surface, position = position})
-    if ok then return true end
+  if entry and not stale(entry) then
+    return markers.go(player, entry.surface, destination and entry.destination
+      or entry.follow and entry.follow.position or entry.position)
   end
   player.print({"train-path-check.no-map"})
 end
