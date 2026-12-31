@@ -1,6 +1,6 @@
 # Train Path Check
 
-A Factorio mod: [download it from the mod portal](https://mods.factorio.com/mod/train-path-check). **Early release: not fully tested yet.** Questions and bug reports: [Donkeywork Games Discord](https://discord.gg/AabyFdsP5p).
+A Factorio mod: [download it from the mod portal](https://mods.factorio.com/mod/train-path-check). Questions and bug reports: [Donkeywork Games Discord](https://discord.gg/AabyFdsP5p).
 
 Train Path Check explains why one train has no path, or why it is standing at a signal. For no path it checks for missing, full, disabled or unattached stops, disconnected rails, one-way signals, a stop on the wrong side of the track and a train facing the wrong way. At a signal it finds deadlocks, stopped trains ahead, circuit-held signals, reserved track and other trains in the way.
 
@@ -25,7 +25,7 @@ When there is an orange ring, **Show break** requests remote view there and **Sh
 
 Rings are private and last up to 1,200 ticks (20 seconds at normal speed). Close the panel or check again to remove them. The text remains a snapshot after track changes. Disable **Show temporary train path markers** in per-player mod settings for text alone.
 
-The 1.2.0 panel, the rings and both map buttons were checked in a 2.1.25 client; the 1.3.0 deadlock, stopped-train, circuit, one-way signal and wrong-side results were checked in one too. Multiplayer was checked on 2.1.28 with a server and two players, one joining while the other was using the panel and the list. Graphical 2.0 and a client elevator descent still need testing.
+The 1.2.0 panel, the rings and both map buttons were checked in a 2.1.25 client; the 1.3.0 deadlock, stopped-train, circuit, one-way signal and wrong-side results were checked in one too. Multiplayer was checked on 2.1.28 with a server and two players, one joining while the other was using the panel and the list. The toolbar buttons, the list, the alert and clicking a train were checked with a real mouse on 2.1.28. Graphical 2.0 and a client elevator descent still need testing.
 
 ## How to read the results
 

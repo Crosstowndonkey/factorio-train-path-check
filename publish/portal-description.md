@@ -1,5 +1,3 @@
-> **Early release: not fully tested yet.** It passes automated tests on Factorio 2.0 and 2.1, but my own checks in the game are not finished. Updates will follow quickly as I complete QA and testing. Please report anything that looks wrong on the [Donkeywork Games Discord](https://discord.gg/AabyFdsP5p).
-
 A train says **No path**, or has been standing at a signal for too long. Is the stop missing, is a signal facing the wrong way, or are two trains waiting for each other? Train Path Check takes a snapshot of one train and tells you what it can find.
 
 ## How to use it
@@ -51,11 +49,11 @@ With a unique destination, a **blue ring** shows the stop or temporary rail for 
 
 ## Compatibility
 
-Headless tests covered Factorio **2.0.76** and **2.1.25**, each with Base alone, Elevated Rails and Space Age of the matching version. Install the release for your series.
+Automated tests cover Factorio **2.0.76** and **2.1.28**, each with Base alone, Elevated Rails and Space Age of the matching version. Install the release for your series.
 
-On **2.1.25**, tests included Space Exploration **0.7.64** and a set with se-space-trains **1.1.5** and LogisticTrainNetwork **3.5.3**. Earlier client checks covered a trip from Nauvis to Nauvis Orbit. The checker can inspect a local route to an elevator stop. It cannot route through an elevator or between surfaces.
+On **2.1.28**, tests included Space Exploration **0.7.64** and a set with se-space-trains **1.1.5** and LogisticTrainNetwork **3.5.3**. Earlier client checks covered a trip from Nauvis to Nauvis Orbit. The checker can inspect a local route to an elevator stop. It cannot route through an elevator or between surfaces.
 
-The 1.2.0 panel, rings and map buttons were checked in a 2.1.25 client. In 1.3.0 the deadlock, stopped-train, circuit, one-way signal and wrong-side results were checked there too; the others have only been tested automatically. Live multiplayer, a graphical 2.0 run, SE descent in a client and saving during a transfer remain unverified.
+The panel, the toolbar buttons, the list, the alert and the rings were checked by hand in a 2.1.28 game, and multiplayer with two players. Not checked by hand: the 2.0 build in a game window, a Space Exploration elevator trip in a multiplayer client, and saving during an elevator transfer.
 
 ## FAQ
 
@@ -63,7 +61,7 @@ The 1.2.0 panel, rings and map buttons were checked in a 2.1.25 client. In 1.3.0
 
 **Will it find the bad signal?** A one-way signal that blocks the only way, yes. It does not judge your signal layout: a missing chain signal before a junction is only noticed once a train is actually stuck.
 
-**Does it watch my trains?** No. It looks only when you press the key, and only at the chosen train and what is holding it.
+**Does it watch my trains?** It only notes when a train starts to wait. The checking happens when you ask for it: for one train, or for the list. If you turn the alert on, it also looks every five seconds for trains that have waited too long.
 
 **How big a network can it check?** The limits are 16 matching local stops, 512 rails for the gap search, 8,000 rails for the signal search, 10,000 pathfinder steps and a queue of 64 trains. A complete physical search can still prove disconnection if the pathfinder runs out of steps. Otherwise a limit can leave the answer inconclusive. Rapid requests share a short cooldown.
 

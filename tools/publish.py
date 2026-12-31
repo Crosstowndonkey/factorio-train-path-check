@@ -5,7 +5,7 @@ Usage: tools/publish.py --first    (the first publication only)
        tools/publish.py --update   (a new version: both zips, then the page text and the gallery)
        tools/publish.py --details  (the page text only)
        tools/publish.py --gallery  (the gallery only)"""
-import json, pathlib, subprocess, sys
+import hashlib, json, pathlib, subprocess, sys, urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 MOD = "train-path-check"
@@ -14,7 +14,7 @@ KEY_FILE = pathlib.Path.home() / ".config/factorio/modportal-api-key"
 PAGE = ROOT / "publish/portal-description.md"
 SUMMARY = ROOT / "publish/summary.txt"
 RELEASE = ROOT / "dist/release"
-GALLERY = ["1-disconnected", "2-show-break", "3-full-stop"]
+GALLERY = ["1-disconnected", "4-stuck-trains", "5-buttons-and-alert", "2-show-break", "3-full-stop"]
 VERSIONS = ["1.4.0", "1.4.1"]  # Factorio 2.0, then 2.1 (tools/make_release.py)
 
 
@@ -39,8 +39,15 @@ def details():
 
 
 def gallery():
+    # The portal names each image by its SHA-1 and refuses one it already has, so reuse those.
+    with urllib.request.urlopen(f"https://mods.factorio.com/api/mods/{MOD}/full") as answer:
+        existing = {image["id"] for image in json.load(answer).get("images", [])}
     images = []
     for name in GALLERY:
+        sha = hashlib.sha1((ROOT / f"publish/gallery/{name}.png").read_bytes()).hexdigest()
+        if sha in existing:
+            images.append(sha)
+            continue
         url = curl(f"{API}/images/add", [("mod", MOD)])["upload_url"]
         images.append(curl(url, [("image", f"@{ROOT}/publish/gallery/{name}.png")], auth=False)["id"])
     curl(f"{API}/images/edit", [("mod", MOD), ("images", ",".join(images))])
