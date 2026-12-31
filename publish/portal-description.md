@@ -4,9 +4,14 @@ A train says **No path**, or has been standing at a signal for too long. Is the 
 
 ## How to use it
 
-1. Open **Settings → Controls** and bind **Check train path**. It starts unbound.
-2. Find the train, for example through its alert. Hover over a locomotive or wagon on your force.
-3. Press your key. The panel gives the result, a red, yellow or green light and, where the check supports it, what to do next. Use the **Show** buttons if offered, and the round arrow to check again after making changes.
+1. Press the **Check a train** button on the toolbar and click a locomotive or wagon. Or hover over one and press **Ctrl + Shift + T**.
+2. The panel gives the result, a red, yellow or green light and, where the check supports it, what to do next. Use the **Show** buttons if offered, and the round arrow to check again after making changes.
+
+## Every stuck train in one list
+
+Press **List stuck trains** on the toolbar. It shows trains with no path, trains out of fuel, and trains that have been at a signal for over a minute, with the cause and how long. Check one, or go straight to it.
+
+You can also get an alert when a train has been at a signal for a number of minutes you choose (Settings, Mod settings, Per player; off by default).
 
 ## No path
 

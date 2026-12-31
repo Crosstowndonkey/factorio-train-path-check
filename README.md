@@ -6,12 +6,16 @@ Train Path Check explains why one train has no path, or why it is standing at a 
 
 ## How to use it
 
-1. In **Settings → Controls**, bind **Check train path**. The binding starts empty.
-2. Use Factorio's train alert to locate the train, or find it directly.
-3. Hover a locomotive or wagon on your force and press your binding.
+1. Press the **Check a train** button on the toolbar, then click a locomotive or wagon of yours. Or hover over one and press **Ctrl + Shift + T** (change it in **Settings → Controls**).
+2. To find the train first, press **List stuck trains** on the toolbar, or use Factorio's own train alert.
+3. The list shows trains with no path, trains out of fuel, and trains that have been at a signal for over a minute, the longest wait first, with the cause. **Check** opens the panel for one, **Show** goes to it.
 4. Read the panel at the left of the screen: a red, yellow or green light, what was found and, where the check supports it, what to do next. Drag it by its title bar. The round arrow checks the same train again (at most once a second). Press the cross, **Esc**, or **E** to close it.
 
-Install the release for your Factorio series. Version 1.3.2 is the Factorio 2.0 build (Base 2.0.36 or later) and 1.3.3 is the same code for Factorio 2.1. Space Age is optional. Checking a train leaves the train and its schedule unchanged.
+Install the release for your Factorio series. Version 1.4.0 is the Factorio 2.0 build (Base 2.0.36 or later) and 1.4.1 is the same code for Factorio 2.1. Space Age is optional. Checking or listing trains leaves them and their schedules unchanged.
+
+**Alerts:** the per-player setting **Alert when a train waits at a signal (minutes)** shows a map alert for trains stuck at signals. It is off (0) by default. Factorio already has its own alerts for no path and out of fuel.
+
+The mod only writes down when a train starts or stops waiting. It counts from when it was added to a save, and the list shows 40 trains at most.
 
 ## Temporary markers
 

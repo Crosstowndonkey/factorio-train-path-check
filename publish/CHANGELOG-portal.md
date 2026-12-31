@@ -1,3 +1,10 @@
+## 1.4.0
+
+- Two toolbar buttons: check a train by clicking it, and list every stuck train.
+- Check train path has a default key, Ctrl + Shift + T.
+- Optional alert for trains stuck at a signal.
+- A train with a path but no fuel is now reported as out of fuel.
+
 ## 1.3.2
 
 - The message for a search that ran out of steps named the old limit of 1,000 steps. The limit is 10,000.
