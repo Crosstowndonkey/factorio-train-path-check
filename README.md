@@ -25,7 +25,7 @@ When there is an orange ring, **Show break** requests remote view there and **Sh
 
 Rings are private and last up to 1,200 ticks (20 seconds at normal speed). Close the panel or check again to remove them. The text remains a snapshot after track changes. Disable **Show temporary train path markers** in per-player mod settings for text alone.
 
-The 1.2.0 panel, the rings and both map buttons were checked in a 2.1.25 client; the 1.3.0 deadlock, stopped-train, circuit, one-way signal and wrong-side results were checked in one too. Live multiplayer, graphical 2.0 and a client elevator descent still need testing.
+The 1.2.0 panel, the rings and both map buttons were checked in a 2.1.25 client; the 1.3.0 deadlock, stopped-train, circuit, one-way signal and wrong-side results were checked in one too. Multiplayer was checked on 2.1.28 with a server and two players, one joining while the other was using the panel and the list. Graphical 2.0 and a client elevator descent still need testing.
 
 ## How to read the results
 
